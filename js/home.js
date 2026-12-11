@@ -67,6 +67,7 @@
 		'Arrange': 'Ordne',
 		'Reset layout': 'Tilbakestill oppsett',
 		'Drag a title to move, drag the corner to resize': 'Dra i tittelen for å flytte, dra i hjørnet for å endre størrelse',
+		'Drag to move · corner to resize · arrows swap with a neighbour · × removes': 'Dra for å flytte · hjørnet endrer størrelse · pilene bytter plass med naboen · × fjerner',
 		'Resize': 'Endre størrelse',
 		'Background': 'Bakgrunn',
 		'None': 'Ingen',
@@ -80,6 +81,35 @@
 		'Colour': 'Farge',
 		'Strength': 'Styrke',
 		'Widgets': 'Widgeter',
+		'Added': 'Lagt til',
+		'Close': 'Lukk',
+		'To-do': 'Gjøremål',
+		'Tasks you can tick off, star and give a date': 'Oppgaver du kan krysse av, stjernemerke og gi en dato',
+		'To do': 'Å gjøre',
+		'Completed': 'Fullført',
+		'{done} of {total} done': '{done} av {total} gjort',
+		'All done! 🎉': 'Alt er gjort! 🎉',
+		'Nothing completed yet': 'Ingenting fullført ennå',
+		'No tasks yet': 'Ingen oppgaver ennå',
+		'Important': 'Viktig',
+		'Due date': 'Frist',
+		'Tomorrow': 'I morgen',
+		'Yesterday': 'I går',
+		'Double-click to edit': 'Dobbeltklikk for å endre',
+		'Search widgets': 'Søk etter widgeter',
+		'No widgets found': 'Fant ingen widgeter',
+		'All': 'Alle',
+		'Layout': 'Oppsett',
+		'Ready-made layouts': 'Ferdige oppsett',
+		'Tidy up (close gaps)': 'Rydd opp (fjern hull)',
+		'Focus': 'Fokus',
+		'Your files first, with today and a to-do list beside them': 'Filene dine først, med dagen og en gjøremålsliste ved siden av',
+		'Communication': 'Kommunikasjon',
+		'Chat and email side by side, with what is coming up': 'Chat og e-post side om side, med det som skjer fremover',
+		'Planner': 'Planlegger',
+		'The week at a glance: calendar, cards, tasks and notes': 'Uken på et blikk: kalender, kort, oppgaver og notater',
+		'Calm': 'Rolig',
+		'Only the essentials, with plenty of air': 'Bare det viktigste, med god luft',
 		'From your apps': 'Fra appene dine',
 		'Remove widget': 'Fjern widget',
 		'Move left': 'Flytt til venstre',
@@ -131,7 +161,7 @@
 		'Write something…': 'Skriv noe …',
 		'Checklist': 'Sjekkliste',
 		'Small to-do list': 'Liten gjøremålsliste',
-		'Add a task…': 'Legg til en oppgave …',
+		'Add a task…': 'Ny oppgave … (! = viktig, «i morgen» = frist)',
 		'Clear completed': 'Fjern fullførte',
 		'Countdown': 'Nedtelling',
 		'Days until a date': 'Dager til en dato',
@@ -807,7 +837,23 @@
 			.filter((w) => !SKIP.has(w.id) && w.id !== 'mail-unread')
 			.sort((a, b) => (a.order || 0) - (b.order || 0))
 
-		const api = { render, customize, toggle, isOn, available, refreshAll: () => cards.forEach((c) => c.refresh && c.refresh()) }
+		async function applyPreset(list) {
+			const items = {}
+			const helpers = []
+			const apps = []
+			for (const [id, x, y, w, hh] of list) {
+				if (id === 'recent') { /* always there */ } else if (HELPERS[id]) helpers.push(id)
+				else if (widgets[id]) apps.push(id)
+				else continue
+				items[id] = { x, y, w, h: hh }
+			}
+			PREFS.helpers = helpers
+			grid.setItems(items)
+			await saveLayout(apps)
+			await render()
+		}
+
+		const api = { render, customize, toggle, isOn, available, applyPreset, refreshAll: () => cards.forEach((c) => c.refresh && c.refresh()) }
 		return api
 	}
 
@@ -1153,28 +1199,123 @@
 		return helperCard('note', T('Note'), ICON.note, area)
 	}
 
-	// Checklist
+	// To-do list: add, tick off, star, due dates, edit, reorder, filter
 	function todoWidget() {
 		const items = hdata('todo', [])
+		// older entries were { t, d }
+		items.forEach((it) => { if (!it.id) it.id = Math.random().toString(36).slice(2, 9) })
+		let view = 'open'
 		const list = h('ul', { class: 'fsh-todo' })
-		const input = h('input', { type: 'text', class: 'fsh-helper__input', placeholder: T('Add a task…'), maxlength: '120' })
+		const progress = h('div', { class: 'fsh-todo__progress' }, h('span', { class: 'fsh-todo__bar' }))
+		const count = h('span', { class: 'fsh-todo__count' })
+		const input = h('input', { type: 'text', class: 'fsh-helper__input fsh-todo__new', placeholder: T('Add a task…'), maxlength: '160' })
 		const save = () => { PREFS.data.todo = items; savePrefs(); draw() }
+		const today = () => new Date().toISOString().slice(0, 10)
+		const dueLabel = (d) => {
+			const diff = Math.round((new Date(d + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5)
+			if (diff === 0) return T('Today')
+			if (diff === 1) return T('Tomorrow')
+			if (diff === -1) return T('Yesterday')
+			return new Date(d + 'T00:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'short' })
+		}
+		let dragId = null
+
+		function row(it) {
+			const box = h('button', { class: 'fsh-todo__check', type: 'button', role: 'checkbox', 'aria-checked': String(!!it.d), 'aria-label': it.t },
+				svg('M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17Z', 14))
+			box.addEventListener('click', () => {
+				it.d = !it.d
+				it.done = it.d ? Date.now() : undefined
+				li.classList.add('fsh-todo--pop')
+				setTimeout(save, it.d && view === 'open' ? 350 : 0)
+			})
+			const text = h('span', { class: 'fsh-todo__text', title: T('Double-click to edit') }, it.t)
+			text.addEventListener('dblclick', () => {
+				const ed = h('input', { type: 'text', class: 'fsh-todo__edit', value: it.t, maxlength: '160' })
+				const done = (keep) => { if (keep && ed.value.trim()) it.t = ed.value.trim(); save() }
+				ed.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false) })
+				ed.addEventListener('blur', () => done(true))
+				text.replaceWith(ed)
+				ed.focus()
+				ed.select()
+			})
+			const meta = h('span', { class: 'fsh-todo__meta' })
+			if (it.due) {
+				const late = !it.d && it.due < today()
+				meta.appendChild(h('span', { class: 'fsh-todo__due' + (late ? ' fsh-todo__due--late' : it.due === today() ? ' fsh-todo__due--today' : '') }, dueLabel(it.due)))
+			}
+			const star = h('button', { class: 'fsh-todo__star' + (it.s ? ' fsh-todo__star--on' : ''), type: 'button', title: T('Important'), 'aria-pressed': String(!!it.s) }, it.s ? '★' : '☆')
+			star.addEventListener('click', () => { it.s = !it.s; save() })
+			const date = h('input', { type: 'date', class: 'fsh-todo__date', value: it.due || '', title: T('Due date'), 'aria-label': T('Due date') })
+			date.addEventListener('change', () => { it.due = date.value || undefined; save() })
+			const cal = h('label', { class: 'fsh-todo__cal', title: T('Due date') }, svg(ICON.calendar, 14), date)
+			const rm = h('button', { class: 'fsh-x', type: 'button', title: T('Remove'), 'aria-label': T('Remove') }, '×')
+			rm.addEventListener('click', () => { items.splice(items.indexOf(it), 1); save() })
+			const li = h('li', { class: 'fsh-todo__item' + (it.d ? ' fsh-todo--done' : '') + (it.s ? ' fsh-todo--star' : ''), draggable: 'true' },
+				box, h('span', { class: 'fsh-todo__main' }, text, meta), h('span', { class: 'fsh-todo__tools' }, cal, star, rm))
+			// reorder by dragging
+			li.addEventListener('dragstart', (e) => { dragId = it.id; li.classList.add('fsh-todo--dragging'); e.dataTransfer.effectAllowed = 'move' })
+			li.addEventListener('dragend', () => { dragId = null; li.classList.remove('fsh-todo--dragging') })
+			li.addEventListener('dragover', (e) => { if (dragId && dragId !== it.id) { e.preventDefault(); li.classList.add('fsh-todo--over') } })
+			li.addEventListener('dragleave', () => li.classList.remove('fsh-todo--over'))
+			li.addEventListener('drop', (e) => {
+				e.preventDefault()
+				const from = items.findIndex((x) => x.id === dragId)
+				if (from < 0) return
+				const [moved] = items.splice(from, 1)
+				items.splice(items.indexOf(it), 0, moved)
+				save()
+			})
+			return li
+		}
+
 		function draw() {
-			list.replaceChildren(...items.map((it, i) => {
-				const box = h('input', { type: 'checkbox', class: 'fsh-todo__box' })
-				box.checked = !!it.d
-				box.addEventListener('change', () => { it.d = box.checked; save() })
-				const rm = h('button', { class: 'fsh-x', type: 'button', title: T('Remove'), 'aria-label': T('Remove') }, '×')
-				rm.addEventListener('click', () => { items.splice(i, 1); save() })
-				return h('li', { class: it.d ? 'fsh-todo--done' : '' }, h('label', {}, box, h('span', {}, it.t)), rm)
-			}))
+			const done = items.filter((i) => i.d).length
+			count.textContent = items.length ? T('{done} of {total} done', { done, total: items.length }) : ''
+			progress.firstChild.style.width = items.length ? (done / items.length) * 100 + '%' : '0'
+			progress.hidden = !items.length
+			// open tasks: starred first, then by due date, then your own order
+			const open = items.filter((i) => !i.d)
+				.map((i, n) => [i, n])
+				.sort(([a, an], [b, bn]) => (b.s ? 1 : 0) - (a.s ? 1 : 0) || (a.due || '9999') .localeCompare(b.due || '9999') || an - bn)
+				.map(([i]) => i)
+			const closed = items.filter((i) => i.d).sort((a, b) => (b.done || 0) - (a.done || 0))
+			const shown = view === 'open' ? open : view === 'done' ? closed : [...open, ...closed]
+			list.replaceChildren(...shown.map(row))
+			if (!shown.length) {
+				list.appendChild(h('li', { class: 'fsh-todo__empty' },
+					items.length && view === 'open' ? T('All done! 🎉') : view === 'done' ? T('Nothing completed yet') : T('No tasks yet')))
+			}
+			tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === view)))
 		}
 		input.addEventListener('keydown', (e) => {
-			if (e.key === 'Enter' && input.value.trim() && items.length < 40) { items.push({ t: input.value.trim(), d: false }); input.value = ''; save() }
+			if (e.key !== 'Enter' || !input.value.trim() || items.length >= 100) return
+			// "!" at the start marks it important; "i dag"/"today" or "i morgen"/"tomorrow" at the end sets the due date
+			let t = input.value.trim()
+			let star = false
+			let due
+			if (t.startsWith('!')) { star = true; t = t.slice(1).trim() }
+			const m = t.match(/\s+(i dag|today|i morgen|tomorrow)$/i)
+			if (m) {
+				const d = new Date()
+				if (/morgen|tomorrow/i.test(m[1])) d.setDate(d.getDate() + 1)
+				due = d.toISOString().slice(0, 10)
+				t = t.slice(0, m.index)
+			}
+			items.unshift({ id: Math.random().toString(36).slice(2, 9), t, d: false, s: star, due })
+			input.value = ''
+			if (view === 'done') view = 'open'
+			save()
+		})
+		const tabs = [['open', 'To do'], ['done', 'Completed'], ['all', 'All']].map(([v, label]) => {
+			const b = h('button', { class: 'fsh-chip', type: 'button', role: 'tab', 'data-v': v }, T(label))
+			b.addEventListener('click', () => { view = v; draw() })
+			return b
 		})
 		const clear = toolBtn(ICON.broom, T('Clear completed'), () => { for (let i = items.length - 1; i >= 0; i--) if (items[i].d) items.splice(i, 1); save() })
 		draw()
-		return helperCard('todo', T('Checklist'), ICON.check, [input, list], clear)
+		return helperCard('todo', T('To-do'), ICON.check,
+			[input, h('div', { class: 'fsh-todo__bar-row' }, h('div', { class: 'fsh-todo__tabs', role: 'tablist' }, tabs), count), progress, list], clear)
 	}
 
 	// Countdown to a date
@@ -1511,7 +1652,7 @@
 		'fs-clock': { make: clockWidget, name: 'World clock', desc: 'Time, date and other time zones', icon: 'clock', size: { w: 6, h: 12 } },
 		'fs-month': { make: monthWidget, name: 'Calendar', desc: 'Month view with week numbers', icon: 'calendar', size: { w: 6, h: 15 } },
 		'fs-note': { make: noteWidget, name: 'Note', desc: 'A quick note, saved automatically', icon: 'note', size: { w: 6, h: 12 } },
-		'fs-todo': { make: todoWidget, name: 'Checklist', desc: 'Small to-do list', icon: 'check', size: { w: 6, h: 14 } },
+		'fs-todo': { make: todoWidget, name: 'To-do', desc: 'Tasks you can tick off, star and give a date', icon: 'check', size: { w: 7, h: 18 } },
 		'fs-countdown': { make: countdownWidget, name: 'Countdown', desc: 'Days until a date', icon: 'hourglass', size: { w: 6, h: 8 } },
 		'fs-timer': { make: timerWidget, name: 'Timer', desc: 'Focus timer with a sound at the end', icon: 'timer', size: { w: 6, h: 14 } },
 		'fs-storage': { make: storageWidget, name: 'Storage', desc: 'How much of your space is used', icon: 'disk', size: { w: 6, h: 8 } },
@@ -1519,39 +1660,182 @@
 	}
 
 	// Gallery: add and remove helper widgets
-	// One Widgets menu: Home's own small widgets and the widgets from installed apps
-	function widgetMenu(board) {
+	/* ---------- ready-made layouts (48 columns, 8px rows) ---------- */
+	// [id, x, y, w, h]. App widgets that are not installed are skipped.
+	const PRESETS = [
+		{
+			id: 'focus', name: 'Focus', desc: 'Your files first, with today and a to-do list beside them',
+			tiles: [
+				['fs-digital', 0, 0, 12, 18], ['fs-date', 12, 0, 8, 18], ['fs-week', 20, 0, 6, 18], ['fs-miniweather', 26, 0, 8, 18],
+				['recent', 0, 18, 34, 86],
+				['calendar', 34, 0, 14, 52], ['fs-todo', 34, 52, 14, 52],
+			],
+		},
+		{
+			id: 'comms', name: 'Communication', desc: 'Chat and email side by side, with what is coming up',
+			tiles: [
+				['spreed', 0, 0, 16, 72], ['mail', 16, 0, 16, 72],
+				['fs-digital', 32, 0, 10, 18], ['fs-date', 42, 0, 6, 18],
+				['calendar', 32, 18, 16, 54],
+				['recent', 0, 72, 32, 64], ['user_status', 32, 72, 16, 64],
+			],
+		},
+		{
+			id: 'planner', name: 'Planner', desc: 'The week at a glance: calendar, cards, tasks and notes',
+			tiles: [
+				['fs-date', 0, 0, 7, 20], ['fs-week', 7, 0, 6, 20], ['fs-analog', 13, 0, 8, 20], ['fs-miniweather', 21, 0, 9, 20],
+				['fs-month', 30, 0, 18, 40],
+				['calendar', 0, 20, 15, 56], ['deckToday', 15, 20, 15, 56],
+				['fs-todo', 30, 40, 18, 36],
+				['tasks', 0, 76, 15, 48], ['fs-note', 15, 76, 15, 48], ['recent', 30, 76, 18, 48],
+			],
+		},
+		{
+			id: 'minimal', name: 'Calm', desc: 'Only the essentials, with plenty of air',
+			tiles: [
+				['fs-analog', 0, 0, 10, 26], ['fs-date', 10, 0, 8, 26], ['fs-note', 0, 26, 18, 48],
+				['recent', 18, 0, 30, 74],
+			],
+		},
+	]
+
+	function presetPreview(preset) {
+		const rows = Math.max(...preset.tiles.map((t) => t[2] + t[4]))
+		const ns = 'http://www.w3.org/2000/svg'
+		const svgEl = document.createElementNS(ns, 'svg')
+		svgEl.setAttribute('viewBox', `0 0 48 ${rows / 2}`)
+		svgEl.setAttribute('class', 'fsh-preset__pic')
+		for (const [id, x, y, w, hh] of preset.tiles) {
+			const r = document.createElementNS(ns, 'rect')
+			r.setAttribute('x', x + 0.6)
+			r.setAttribute('y', y / 2 + 0.6)
+			r.setAttribute('width', w - 1.2)
+			r.setAttribute('height', hh / 2 - 1.2)
+			r.setAttribute('rx', 1.2)
+			r.setAttribute('class', id === 'recent' ? 'fsh-preset__main' : HELPERS[id] ? 'fsh-preset__small' : 'fsh-preset__app')
+			svgEl.appendChild(r)
+		}
+		return svgEl
+	}
+
+	// "Layout" menu: ready-made layouts, tidy up, reset
+	function layoutMenu(board, grid) {
 		const wrap = h('div', { class: 'fsh-bgpick' })
-		const btn = h('button', { class: 'fsh-link', type: 'button', 'aria-haspopup': 'true' }, T('Widgets'))
-		const pop = h('div', { class: 'fsh-bgpick__pop fsh-gallery', hidden: true })
-		const item = (id, iconEl, name, desc) => {
-			const active = board.isOn(id)
-			const b = h('button', { class: 'fsh-gallery__item', type: 'button', 'aria-pressed': String(active) },
-				iconEl,
-				h('span', { class: 'fsh-gallery__text' }, h('strong', {}, name), desc ? h('span', {}, desc) : null),
-				h('span', { class: 'fsh-gallery__state' }, active ? '✓' : '+'))
+		const btn = h('button', { class: 'fsh-link', type: 'button', 'aria-haspopup': 'true' }, T('Layout'))
+		const pop = h('div', { class: 'fsh-bgpick__pop fsh-presets', hidden: true })
+		const close = () => { pop.hidden = true }
+		const list = PRESETS.map((pr) => {
+			const b = h('button', { class: 'fsh-preset', type: 'button' }, presetPreview(pr),
+				h('span', { class: 'fsh-preset__text' }, h('strong', {}, T(pr.name)), h('span', {}, T(pr.desc))))
 			b.addEventListener('click', async (e) => {
 				e.stopPropagation()
-				b.disabled = true
-				await board.toggle(id, !active)
-				draw()
+				close()
+				await board.applyPreset(pr.tiles)
 			})
 			return b
-		}
-		function draw() {
-			const apps = board.available()
-			pop.replaceChildren(
-				h('div', { class: 'fsh-gallery__title' }, T('Small widgets')),
-				...Object.entries(HELPERS).map(([id, def]) => item(id,
-					h('span', { class: `fsh-gallery__icon fsh-gallery__icon--${def.icon}` }, svg(ICON[def.icon], 20)), T(def.name), T(def.desc))),
-				apps.length ? h('div', { class: 'fsh-gallery__title fsh-gallery__title--sep' }, T('From your apps')) : null,
-				...apps.map((w) => item(w.id, h('span', { class: 'fsh-gallery__icon fsh-gallery__icon--app' }, widgetIcon(w)), w.title, '')))
-		}
-		btn.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; draw() })
-		document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) pop.hidden = true })
-		document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pop.hidden = true })
+		})
+		const tidy = h('button', { class: 'fsh-preset__action', type: 'button' }, svg(ICON.broom, 16), T('Tidy up (close gaps)'))
+		tidy.addEventListener('click', (e) => { e.stopPropagation(); close(); grid.tidy() })
+		const reset = h('button', { class: 'fsh-preset__action', type: 'button' }, svg(ICON.left, 16), T('Reset layout'))
+		reset.addEventListener('click', (e) => { e.stopPropagation(); close(); grid.reset() })
+		pop.append(h('div', { class: 'fsh-gallery__title' }, T('Ready-made layouts')), h('div', { class: 'fsh-presets__grid' }, list),
+			h('div', { class: 'fsh-presets__actions' }, tidy, reset))
+		btn.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = !pop.hidden })
+		document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close() })
+		document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
 		wrap.append(btn, pop)
 		return wrap
+	}
+
+	// One Widgets menu: Home's own small widgets and the widgets from installed apps
+	// Widgets: a gallery window with live previews, search and filters
+	const GLANCE = new Set(['fs-analog', 'fs-digital', 'fs-date', 'fs-week', 'fs-miniweather'])
+	function widgetMenu(board) {
+		const btn = h('button', { class: 'fsh-link', type: 'button', 'aria-haspopup': 'dialog' }, T('Widgets'))
+		let modal = null
+		let previews = []
+		let filter = 'all'
+		let query = ''
+
+		function close() {
+			previews.forEach((c) => clearInterval(c.timer))
+			previews = []
+			modal?.remove()
+			modal = null
+			document.removeEventListener('keydown', onKey)
+			btn.focus()
+		}
+		const onKey = (e) => { if (e.key === 'Escape') close() }
+
+		function card(id, kind, name, desc, art) {
+			const on = board.isOn(id)
+			const action = h('button', { class: 'fsh-wg__btn' + (on ? ' fsh-wg__btn--on' : ''), type: 'button' },
+				on ? [svg('M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17Z', 14), T('Added')] : [svg(ICON.plus, 14), T('Add')])
+			const el = h('article', { class: 'fsh-wg' + (on ? ' fsh-wg--on' : ''), 'data-kind': kind },
+				h('div', { class: 'fsh-wg__art' }, art),
+				h('div', { class: 'fsh-wg__meta' }, h('strong', {}, name), desc ? h('span', {}, desc) : null),
+				action)
+			action.addEventListener('click', async () => {
+				action.disabled = true
+				await board.toggle(id, !on)
+				draw()
+			})
+			el.dataset.search = (name + ' ' + (desc || '')).toLowerCase()
+			return el
+		}
+		function artFor(id, def) {
+			if (GLANCE.has(id)) {
+				// a live copy of the widget itself
+				const c = def.make()
+				previews.push(c)
+				return h('div', { class: 'fsh-wg__live' }, c)
+			}
+			return h('div', { class: `fsh-wg__icon fsh-gallery__icon--${def.icon}` }, svg(ICON[def.icon], 34))
+		}
+
+		function draw() {
+			previews.forEach((c) => clearInterval(c.timer))
+			previews = []
+			const grid = modal.querySelector('.fsh-wgm__grid')
+			const small = Object.entries(HELPERS).map(([id, def]) => card(id, 'small', T(def.name), T(def.desc), artFor(id, def)))
+			const apps = board.available().map((w) => card(w.id, 'apps', w.title, T('From your apps'),
+				h('div', { class: 'fsh-wg__icon fsh-wg__icon--app' }, widgetIcon(w))))
+			const show = (list) => list.filter((c) => (filter === 'all' || c.dataset.kind === filter || (filter === 'on' && c.classList.contains('fsh-wg--on')))
+				&& (!query || c.dataset.search.includes(query)))
+			const a = show(small)
+			const b = show(apps)
+			grid.replaceChildren(
+				a.length ? h('h3', { class: 'fsh-wgm__section' }, T('Small widgets')) : null, ...a,
+				b.length ? h('h3', { class: 'fsh-wgm__section' }, T('From your apps')) : null, ...b,
+				!a.length && !b.length ? h('p', { class: 'fsh-wgm__none' }, T('No widgets found')) : null)
+			modal.querySelectorAll('.fsh-wgm__chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.f === filter)))
+		}
+
+		function open() {
+			const search = h('input', { type: 'search', class: 'fsh-wgm__search', placeholder: T('Search widgets'), 'aria-label': T('Search widgets') })
+			search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); draw() })
+			const chips = [['all', 'All'], ['small', 'Small widgets'], ['apps', 'From your apps'], ['on', 'Added']].map(([f, label]) => {
+				const c = h('button', { class: 'fsh-wgm__chip', type: 'button', 'data-f': f }, T(label))
+				c.addEventListener('click', () => { filter = f; draw() })
+				return c
+			})
+			const x = h('button', { class: 'fsh-wgm__close', type: 'button', title: T('Close'), 'aria-label': T('Close') }, '×')
+			x.addEventListener('click', close)
+			modal = h('div', { class: 'fsh-wgm', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('Widgets') },
+				h('div', { class: 'fsh-wgm__panel' },
+					h('header', { class: 'fsh-wgm__head' },
+						h('h2', {}, T('Widgets')),
+						search, x),
+					h('div', { class: 'fsh-wgm__chips' }, chips),
+					h('div', { class: 'fsh-wgm__grid' })))
+			modal.addEventListener('mousedown', (e) => { if (e.target === modal) close() })
+			document.addEventListener('keydown', onKey)
+			document.body.appendChild(modal)
+			draw()
+			search.focus()
+		}
+		btn.addEventListener('click', open)
+		return btn
 	}
 
 	/* ---------- free grid (move + resize, saved per user on the server) ---------- */
@@ -1563,7 +1847,7 @@
 
 	function gridBoard() {
 		const el = h('div', { class: 'fsh-board' })
-		const hint = h('div', { class: 'fsh-board__hint', hidden: true }, T('Drag a title to move, drag the corner to resize'))
+		const hint = h('div', { class: 'fsh-board__hint', hidden: true }, T('Drag to move · corner to resize · arrows swap with a neighbour · × removes'))
 		const tiles = new Map() // id -> tile element
 		let order = [] // ids currently shown
 		let pos = PREFS.items // id -> { x, y, w, h }
@@ -1620,6 +1904,20 @@
 			if (t && t.firstElementChild === card) return t
 			if (!t) {
 				t = h('div', { class: 'fsh-tile', 'data-id': id })
+				t.addEventListener('keydown', (e) => {
+					if (!editing || e.target !== t) return
+					const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
+					if (e.key === 'Delete' || e.key === 'Backspace') { if (id !== 'recent' && api.onRemove) api.onRemove(id); return }
+					if (!d) return
+					e.preventDefault()
+					if (e.shiftKey) return jump(id, d[0], d[1])
+					const p = pos[id]
+					p.x = Math.max(0, Math.min(COLS - p.w, p.x + d[0]))
+					p.y = Math.max(0, p.y + d[1] * 2)
+					settle(id)
+					apply()
+					save()
+				})
 				const grip = h('button', { class: 'fsh-tile__resize', type: 'button', title: T('Resize'), 'aria-label': T('Resize') })
 				const ctl = (cls, label, glyph, fn) => {
 					const b = h('button', { class: `fsh-tile__ctl ${cls}`, type: 'button', title: T(label), 'aria-label': T(label) }, glyph)
@@ -1643,32 +1941,62 @@
 			return t
 		}
 
-		// Jump over the nearest neighbour in a direction (or to the edge if there is none)
-		function jump(id, dx, dy) {
+		// Arrows: swap places with the nearest neighbour in that direction,
+		// or go to the edge if there is none. Sizes never change.
+		function neighbour(id, dx, dy) {
 			const p = pos[id]
-			const others = order.filter((o) => o !== id && pos[o]).map((o) => pos[o])
+			const others = order.filter((o) => o !== id && pos[o])
 			const sideBySide = (q) => q.y < p.y + p.h && p.y < q.y + q.h
 			const stacked = (q) => q.x < p.x + p.w && p.x < q.x + q.w
-			if (dx) {
-				const row = others.filter(sideBySide)
-				const n = dx < 0
-					? row.filter((q) => q.x + q.w <= p.x).sort((a, b) => b.x + b.w - (a.x + a.w))[0]
-					: row.filter((q) => q.x >= p.x + p.w).sort((a, b) => a.x - b.x)[0]
-				p.x = !n ? (dx < 0 ? 0 : COLS - p.w) : dx < 0 ? Math.max(0, n.x - p.w) : Math.min(COLS - p.w, n.x + n.w)
+			const dist = (q) => dx < 0 ? p.x - (q.x + q.w) : dx > 0 ? q.x - (p.x + p.w) : dy < 0 ? p.y - (q.y + q.h) : q.y - (p.y + p.h)
+			return others
+				.filter((o) => (dx ? sideBySide(pos[o]) : stacked(pos[o])) && dist(pos[o]) >= 0)
+				.sort((a, b) => dist(pos[a]) - dist(pos[b]) || Math.abs(pos[a].y - p.y) - Math.abs(pos[b].y - p.y))[0]
+		}
+		// Swap two tiles along one axis, keeping the gap between them:
+		// [n][p] → [p][n]. Sizes and the other axis are unchanged.
+		function swapAlong(p, n, axis) {
+			const X = axis, W = axis === 'x' ? 'w' : 'h'
+			const pFirst = p[X] < n[X]
+			const [first, second] = pFirst ? [p, n] : [n, p]
+			const gap = Math.max(0, second[X] - (first[X] + first[W]))
+			const start = first[X]
+			second[X] = start // the one that was second goes first
+			first[X] = start + second[W] + gap
+			if (axis === 'x' && first.x + first.w > COLS) { first.x = COLS - first.w; second.x = Math.max(0, first.x - gap - second.w) }
+		}
+
+		function jump(id, dx, dy) {
+			const p = pos[id]
+			const nid = neighbour(id, dx, dy)
+			if (!nid) {
+				// nothing in the way: go to the edge
+				if (dx < 0) p.x = 0
+				else if (dx > 0) p.x = COLS - p.w
+				else if (dy < 0) p.y = 0
+				else return
 			} else {
-				const col = others.filter(stacked)
-				const n = dy < 0
-					? col.filter((q) => q.y + q.h <= p.y).sort((a, b) => b.y + b.h - (a.y + a.h))[0]
-					: col.filter((q) => q.y >= p.y + p.h).sort((a, b) => a.y - b.y)[0]
-				if (dy < 0) p.y = n ? Math.max(0, n.y) : 0 // take its place; it moves down below
-				else if (n) {
-					// swap: the neighbour moves up into our spot, we go below it
-					const top = p.y
-					n.y = top
-					p.y = top + n.h
-				}
+				swapAlong(p, pos[nid], dx ? 'x' : 'y')
 			}
 			settle(id)
+			apply()
+			save()
+			const t = tiles.get(id)
+			t.classList.add('fsh-tile--bump')
+			setTimeout(() => t.classList.remove('fsh-tile--bump'), 250)
+		}
+
+		// "Tidy": close the gaps by floating every tile up as far as it can go
+		function tidy() {
+			const ids = [...order].sort((a, b) => pos[a].y - pos[b].y || pos[a].x - pos[b].x)
+			const placed = []
+			for (const id of ids) {
+				const p = pos[id]
+				p.x = Math.max(0, Math.min(COLS - p.w, p.x))
+				p.y = 0
+				while (placed.some((q) => overlaps(p, pos[q]))) p.y++
+				placed.push(id)
+			}
 			apply()
 			save()
 		}
@@ -1719,6 +2047,26 @@
 				}
 				// others return to their spot from before the drag, then make room
 				for (const o of order) if (o !== id) Object.assign(pos[o], before[o])
+				if (mode === 'move') {
+					// Dropping onto another tile swaps the two neatly (like the arrows);
+					// only a small overlap is treated as free placement
+					const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+					let best = null
+					let bestA = 0
+					for (const o of order) {
+						if (o === id) continue
+						const a = area(p, pos[o])
+						if (a > bestA) { bestA = a; best = o }
+					}
+					if (best && bestA >= 0.3 * Math.min(p.w * p.h, pos[best].w * pos[best].h)) {
+						const n = pos[best]
+						Object.assign(p, { x: start.x, y: start.y })
+						if (p.y < n.y + n.h && n.y < p.y + p.h) swapAlong(p, n, 'x')
+						else if (p.x < n.x + n.w && n.x < p.x + p.w) swapAlong(p, n, 'y')
+						else { const ox = n.x, oy = n.y; n.x = Math.min(COLS - n.w, start.x); n.y = start.y; p.x = Math.min(COLS - p.w, ox); p.y = oy }
+						t.classList.toggle('fsh-tile--swap', true)
+					} else t.classList.toggle('fsh-tile--swap', false)
+				}
 				settle(id)
 				apply()
 			}
@@ -1727,7 +2075,7 @@
 				t.removeEventListener('pointermove', move)
 				t.removeEventListener('pointerup', up)
 				t.removeEventListener('pointercancel', up)
-				t.classList.remove('fsh-tile--drag')
+				t.classList.remove('fsh-tile--drag', 'fsh-tile--swap')
 				t.style.transform = ''
 				settle(id)
 				apply()
@@ -1742,6 +2090,13 @@
 			el,
 			hint,
 			onRemove: null,
+			tidy,
+			items: () => JSON.parse(JSON.stringify(Object.fromEntries(order.map((o) => [o, pos[o]])))),
+			setItems(items) {
+				pos = items
+				PREFS.items = pos
+				save()
+			},
 			setCards(list) {
 				order = list.map(([id]) => id)
 				list.forEach(([id, card], i) => {
@@ -1754,6 +2109,7 @@
 			},
 			setEditing(on) {
 				editing = on
+				tiles.forEach((t) => { if (on) t.tabIndex = 0; else t.removeAttribute('tabindex') })
 				el.classList.toggle('fsh-board--edit', on)
 				hint.hidden = !on
 			},
@@ -1765,6 +2121,7 @@
 				save()
 			},
 		}
+		el.fsGrid = api // handle for debugging in the console
 		return api
 	}
 
@@ -1803,19 +2160,17 @@
 		const recent = recentWidget()
 		const board = widgetBoard(grid)
 		grid.onRemove = (id) => board.toggle(id, false)
+		grid.el.fsBoard = board
 		board.recent = recent
 		board.render()
 
 		// Arrange mode: move and resize the widgets
 		const arrange = h('button', { class: 'fsh-link', type: 'button' }, T('Arrange'))
-		const reset = h('button', { class: 'fsh-link', type: 'button', hidden: true }, T('Reset layout'))
 		arrange.addEventListener('click', () => {
 			const on = !grid.el.classList.contains('fsh-board--edit')
 			grid.setEditing(on)
 			arrange.textContent = on ? T('Done') : T('Arrange')
-			reset.hidden = !on
 		})
-		reset.addEventListener('click', () => grid.reset())
 
 		const customize = h('button', { class: 'fsh-link', type: 'button' }, T('Customize'))
 		customize.addEventListener('click', () => board.customize())
@@ -1838,7 +2193,7 @@
 				h('div', {},
 					h('h1', {}, greeting()),
 					h('p', { class: 'fsh-date' }, now.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))),
-				h('div', { class: 'fsh-hero__tools' }, reset, arrange, widgetMenu(board), backgroundPicker(), wide, classic)),
+				h('div', { class: 'fsh-hero__tools' }, layoutMenu(board, grid), arrange, widgetMenu(board), backgroundPicker(), wide, classic)),
 			h('div', { class: 'fsh-createbar-slot' }),
 			grid.hint,
 			grid.el)
