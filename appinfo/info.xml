@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+    <id>fluentskin</id>
+    <name>Fluent Skin</name>
+    <summary>An office-suite style skin: blue top bar, app launcher, flat panels, Segoe-style typography.</summary>
+    <description><![CDATA[Restyles Nextcloud with a clean, Fluent-inspired office look:
+
+* Solid brand-coloured 48px top bar with an app-launcher (grid) button
+* Current app name and a centred search box in the header
+* Flat, edge-to-edge layout (no floating rounded container or background image)
+* Light grey navigation pane with a blue selection indicator
+* Small corner radii, Fluent-style shadows, buttons and inputs
+* Works in light and dark mode
+* A new Home page in place of the Dashboard: create bar, recent files with filters,
+  and widgets for Calendar, Chats (Talk), Mail and Deck. "Classic dashboard" switches back.
+]]></description>
+    <version>1.2.0</version>
+    <licence>agpl</licence>
+    <author>Fluent Skin contributors</author>
+    <namespace>FluentSkin</namespace>
+    <category>customization</category>
+    <types>
+        <prelogin/>
+    </types>
+    <dependencies>
+        <nextcloud min-version="28" max-version="35"/>
+    </dependencies>
+</info>

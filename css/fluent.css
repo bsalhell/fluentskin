@@ -1,0 +1,1197 @@
+/*
+ * Fluent Skin for Nextcloud — office-suite (Fluent 2 inspired) look.
+ * Tested against Nextcloud 34 variable names.
+ *
+ * Change the brand colour in one place: --fs-brand* below.
+ */
+
+/* ------------------------------------------------------------------ */
+/* 1. Design tokens                                                    */
+/* ------------------------------------------------------------------ */
+:root,
+:root body,
+body[data-themes],
+body[data-theme-default],
+body[data-theme-light] {
+	--fs-brand: #0f6cbd;
+	--fs-brand-hover: #115ea3;
+	--fs-brand-pressed: #0f548c;
+	--fs-brand-light: #ebf3fc;
+	--fs-brand-light-hover: #cfe4fa;
+	--fs-header-bg: #0f6cbd;
+	--fs-header-fg: #ffffff;
+	--fs-header-hover: rgba(255, 255, 255, .14);
+	--fs-search-bg: #ffffff;
+	--fs-search-fg: #424242;
+
+	--fs-bg: #ffffff;
+	--fs-bg-2: #fafafa;
+	--fs-bg-3: #f5f5f5;
+	--fs-bg-hover: #f0f0f0;
+	--fs-bg-pressed: #e0e0e0;
+	--fs-stroke: #e0e0e0;
+	--fs-stroke-strong: #d1d1d1;
+	--fs-fg: #242424;
+	--fs-fg-2: #424242;
+	--fs-fg-3: #616161;
+
+	--fs-shadow-4: 0 0 2px rgba(0, 0, 0, .12), 0 2px 4px rgba(0, 0, 0, .14);
+	--fs-shadow-8: 0 0 2px rgba(0, 0, 0, .12), 0 4px 8px rgba(0, 0, 0, .14);
+	--fs-shadow-16: 0 0 2px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .14);
+	--fs-shadow-28: 0 0 8px rgba(0, 0, 0, .12), 0 14px 28px rgba(0, 0, 0, .14);
+	--fs-font: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Roboto, Arial, sans-serif;
+
+	/* --- map onto Nextcloud variables --- */
+	--font-face: var(--fs-font) !important;
+	--default-font-size: 14px !important;
+
+	--color-primary: var(--fs-brand) !important;
+	--color-primary-text: #ffffff !important;
+	--color-primary-hover: var(--fs-brand-hover) !important;
+	--color-primary-light: var(--fs-brand-light) !important;
+	--color-primary-light-text: var(--fs-brand-pressed) !important;
+	--color-primary-light-hover: var(--fs-brand-light-hover) !important;
+	--color-primary-element: var(--fs-brand) !important;
+	--color-primary-element-hover: var(--fs-brand-hover) !important;
+	--color-primary-element-text: #ffffff !important;
+	--color-primary-element-text-dark: #ffffff !important;
+	--color-primary-element-light: var(--fs-brand-light) !important;
+	--color-primary-element-light-hover: var(--fs-brand-light-hover) !important;
+	--color-primary-element-light-text: var(--fs-brand-pressed) !important;
+
+	--color-main-background: var(--fs-bg) !important;
+	--color-main-background-rgb: 255, 255, 255 !important;
+	--color-main-background-translucent: rgba(255, 255, 255, .97) !important;
+	--color-main-background-blur: rgba(255, 255, 255, .97) !important;
+	--color-main-text: var(--fs-fg) !important;
+	--color-text-maxcontrast: var(--fs-fg-3) !important;
+	--color-text-light: var(--fs-fg-2) !important;
+	--color-text-lighter: var(--fs-fg-3) !important;
+	--color-background-hover: var(--fs-bg-hover) !important;
+	--color-background-dark: var(--fs-bg-pressed) !important;
+	--color-background-darker: #d1d1d1 !important;
+	--color-placeholder-light: var(--fs-stroke) !important;
+	--color-border: var(--fs-stroke) !important;
+	--color-border-dark: var(--fs-stroke-strong) !important;
+	--color-border-maxcontrast: #8a8a8a !important;
+
+	--color-background-plain: var(--fs-header-bg) !important;
+	--color-background-plain-text: var(--fs-header-fg) !important;
+	--image-background: none !important;
+	--image-background-plain: none !important;
+	--image-background-default: none !important;
+
+	--border-radius: 4px !important;
+	--border-radius-small: 2px !important;
+	--border-radius-element: 4px !important;
+	--border-radius-container: 4px !important;
+	--border-radius-container-large: 8px !important;
+	--border-radius-large: 8px !important;
+	--border-radius-rounded: 4px !important;
+	--border-radius-pill: 4px !important;
+
+	--header-height: 48px !important;
+	--body-container-margin: 0px !important;
+	--body-container-radius: 0px !important;
+	--body-height: calc(100% - var(--header-height)) !important;
+}
+
+/* Dark mode (explicit choice, or "system default" while the OS is dark) */
+body[data-theme-dark],
+body[data-themes*="dark"] {
+	--fs-header-bg: #1f1f1f;
+	--fs-header-hover: rgba(255, 255, 255, .08);
+	--fs-search-bg: #333333;
+	--fs-search-fg: #d6d6d6;
+	--fs-brand: #479ef5;
+	--fs-brand-hover: #62abf5;
+	--fs-brand-pressed: #2886de;
+	--fs-brand-light: #082338;
+	--fs-brand-light-hover: #0c3b5e;
+	--fs-btn: #115ea3;
+	--fs-bg: #292929;
+	--fs-bg-2: #242424;
+	--fs-bg-3: #1f1f1f;
+	--fs-bg-hover: #3d3d3d;
+	--fs-bg-pressed: #333333;
+	--fs-stroke: #3d3d3d;
+	--fs-stroke-strong: #525252;
+	--fs-fg: #ffffff;
+	--fs-fg-2: #d6d6d6;
+	--fs-fg-3: #adadad;
+	--color-primary-text: #000000 !important;
+	--color-primary-element-text: #000000 !important;
+	--color-primary-element-light-text: #ffffff !important;
+	--color-primary-light-text: #ffffff !important;
+	--color-main-background-rgb: 41, 41, 41 !important;
+	--color-main-background-translucent: rgba(41, 41, 41, .97) !important;
+	--color-main-background-blur: rgba(41, 41, 41, .97) !important;
+	--color-background-darker: #474747 !important;
+}
+@media (prefers-color-scheme: dark) {
+	body[data-theme-default] {
+		--fs-header-bg: #1f1f1f;
+		--fs-header-hover: rgba(255, 255, 255, .08);
+		--fs-search-bg: #333333;
+		--fs-search-fg: #d6d6d6;
+		--fs-brand: #479ef5;
+		--fs-brand-hover: #62abf5;
+		--fs-brand-pressed: #2886de;
+		--fs-brand-light: #082338;
+		--fs-brand-light-hover: #0c3b5e;
+		--fs-btn: #115ea3;
+		--fs-bg: #292929;
+		--fs-bg-2: #242424;
+		--fs-bg-3: #1f1f1f;
+		--fs-bg-hover: #3d3d3d;
+		--fs-bg-pressed: #333333;
+		--fs-stroke: #3d3d3d;
+		--fs-stroke-strong: #525252;
+		--fs-fg: #ffffff;
+		--fs-fg-2: #d6d6d6;
+		--fs-fg-3: #adadad;
+		--color-primary-text: #000000 !important;
+		--color-primary-element-text: #000000 !important;
+		--color-primary-element-light-text: #ffffff !important;
+		--color-primary-light-text: #ffffff !important;
+		--color-main-background-rgb: 41, 41, 41 !important;
+		--color-main-background-translucent: rgba(41, 41, 41, .97) !important;
+		--color-main-background-blur: rgba(41, 41, 41, .97) !important;
+		--color-background-darker: #474747 !important;
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Base                                                             */
+/* ------------------------------------------------------------------ */
+html, body, input, textarea, select, button, .button {
+	font-family: var(--fs-font) !important;
+}
+body#body-user,
+body#body-settings,
+body#body-public {
+	background: var(--fs-bg-3) !important;
+	background-image: none !important;
+}
+
+/* Edge-to-edge content instead of floating rounded container */
+#content,
+#content-vue,
+.content {
+	margin: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	width: 100% !important;
+	max-width: 100% !important;
+}
+#content, #content-vue {
+	top: var(--header-height) !important;
+	height: calc(100% - var(--header-height)) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Header / suite bar                                               */
+/* ------------------------------------------------------------------ */
+#header {
+	height: var(--header-height) !important;
+	background: var(--fs-header-bg) !important;
+	background-image: none !important;
+	box-shadow: none !important;
+	color: var(--fs-header-fg) !important;
+	padding: 0 !important;
+}
+#header .header-start,
+#header .header-left {
+	gap: 0;
+}
+/* Nextcloud logo hidden: the launcher button + app name lead the bar */
+#header #nextcloud {
+	display: none !important;
+}
+#header .app-menu {
+	display: flex !important;
+	align-items: center;
+	height: var(--header-height);
+	gap: 0;
+}
+/* Launcher (waffle) button */
+#header .app-menu__waffle {
+	width: var(--header-height) !important;
+	height: var(--header-height) !important;
+	min-width: var(--header-height) !important;
+	border-radius: 0 !important;
+	margin: 0 !important;
+	color: var(--fs-header-fg) !important;
+}
+#header .app-menu__waffle:hover,
+#header .app-menu__waffle[aria-expanded="true"] {
+	background-color: var(--fs-header-hover) !important;
+}
+/* Current app name: bold title, no icon */
+#header .app-menu__current-app {
+	height: var(--header-height) !important;
+	border-radius: 0 !important;
+	padding: 0 12px 0 4px !important;
+	background: transparent !important;
+	color: var(--fs-header-fg) !important;
+}
+#header .app-menu__current-app .button-vue__icon {
+	display: none !important;
+}
+#header .app-menu__current-app-name {
+	font-size: 16px !important;
+	font-weight: 600 !important;
+	letter-spacing: -.1px;
+	color: var(--fs-header-fg) !important;
+}
+#header .app-menu__current-app:hover .app-menu__current-app-name {
+	text-decoration: underline;
+}
+
+/* Right-hand icons: square hover tiles */
+#header .header-end {
+	gap: 0 !important;
+}
+#header .header-end .header-menu__trigger,
+#header .header-end > div > button,
+#header .header-end .header-menu > button {
+	border-radius: 0 !important;
+	height: var(--header-height) !important;
+	width: var(--header-height) !important;
+	min-width: var(--header-height) !important;
+	margin: 0 !important;
+	color: var(--fs-header-fg) !important;
+	opacity: 1 !important;
+}
+#header .header-end .header-menu__trigger:hover,
+#header .header-end .header-menu__trigger[aria-expanded="true"] {
+	background-color: var(--fs-header-hover) !important;
+}
+#header #user-menu .avatardiv,
+#header #user-menu .avatar {
+	width: 32px !important;
+	height: 32px !important;
+	border: 0 !important;
+	outline: 0 !important;
+}
+
+/* Search (Nextcloud 34: a button in .header-end, centred by us) */
+#header .header-end .unified-search-menu {
+	position: absolute !important;
+	left: 50%;
+	top: 0 !important;
+	height: var(--header-height) !important;
+	display: flex !important;
+	align-items: center !important;
+	transform: translateX(-50%);
+	width: min(468px, 36vw);
+	margin: 0 !important;
+}
+#header .unified-search-input,
+#header .unified-search-input__button {
+	width: 100% !important;
+}
+#header .unified-search-input {
+	display: flex;
+	align-items: center;
+	height: var(--header-height);
+}
+#header .unified-search-input__button {
+	height: 32px !important;
+	min-height: 32px !important;
+	display: flex !important;
+	align-items: center;
+	gap: 8px;
+	padding: 0 10px !important;
+	border: 0 !important;
+	border-radius: 4px !important;
+	background: var(--fs-search-bg) !important;
+	color: var(--fs-search-fg) !important;
+	font-weight: 400 !important;
+	box-shadow: none !important;
+	opacity: 1 !important;
+	cursor: text;
+	position: static !important;
+	margin: 0 !important;
+	transform: none !important;
+	inset: auto !important;
+}
+#header .unified-search-input__button:hover {
+	box-shadow: var(--fs-shadow-4) !important;
+}
+#header .unified-search-input__icon,
+#header .unified-search-input__icon svg {
+	color: var(--fs-brand) !important;
+	fill: var(--fs-brand) !important;
+}
+#header .unified-search-input__label {
+	color: var(--fs-search-fg) !important;
+	font-size: 14px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+@media (max-width: 900px) {
+	#header .header-end .unified-search-menu {
+		position: static !important;
+		transform: none;
+		width: auto;
+	}
+	#header .unified-search-input__label { display: none; }
+}
+
+
+/* Search (Nextcloud 35+: a real input in .header-center) */
+#header .header-center {
+	flex: 1 1 auto;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 0;
+}
+#header .header-center .unified-search-menu {
+	width: min(468px, 40vw);
+	margin: 0 !important;
+}
+#header .unified-search-input__field {
+	height: 32px !important;
+	min-height: 32px !important;
+	border: 0 !important;
+	border-radius: 4px !important;
+	background: var(--fs-search-bg) !important;
+	box-shadow: none !important;
+	outline: 0 !important;
+}
+#header .unified-search-input__field:hover {
+	box-shadow: var(--fs-shadow-4) !important;
+}
+#header .unified-search-input__field:focus-within {
+	box-shadow: var(--fs-shadow-8) !important;
+}
+#header .unified-search-input__input {
+	height: 32px !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	border: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	color: var(--fs-search-fg) !important;
+	font-size: 14px !important;
+}
+#header .unified-search-input__resting,
+#header .unified-search-input__resting .unified-search-input__label {
+	color: var(--fs-fg-3) !important;
+}
+#header .unified-search-input__resting .magnify-icon,
+#header .unified-search-input__resting .magnify-icon svg {
+	color: var(--fs-brand) !important;
+	fill: var(--fs-brand) !important;
+}
+#header .unified-search-input__shortcut kbd {
+	background: transparent !important;
+	border: 1px solid var(--fs-stroke-strong) !important;
+	color: var(--fs-fg-3) !important;
+	box-shadow: none !important;
+}
+
+/* App launcher popover: 4-column grid of coloured tiles */
+.app-menu__popover {
+	padding: 12px !important;
+	min-width: 340px;
+}
+.app-menu__grid {
+	display: grid !important;
+	grid-template-columns: repeat(4, 1fr) !important;
+	gap: 4px !important;
+}
+.app-menu__popover .app-item {
+	display: flex !important;
+	flex-direction: column !important;
+	align-items: center !important;
+	gap: 8px !important;
+	padding: 12px 4px 10px !important;
+	border-radius: 4px !important;
+	width: auto !important;
+	height: auto !important;
+	background: transparent !important;
+	color: var(--fs-fg) !important;
+}
+.app-menu__popover .app-item:hover,
+.app-menu__popover .app-item:focus-visible {
+	background: var(--fs-bg-hover) !important;
+}
+.app-menu__popover .app-item--active {
+	background: var(--fs-brand-light) !important;
+}
+.app-menu__popover .app-item__circle {
+	width: 44px !important;
+	height: 44px !important;
+	border-radius: 10px !important;
+	border: 0 !important;
+	outline: 0 !important;
+	box-shadow: var(--fs-shadow-4) !important;
+	background: var(--fs-tile, var(--fs-brand)) !important;
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+}
+.app-menu__popover .app-item__icon {
+	width: 24px !important;
+	height: 24px !important;
+	filter: brightness(0) invert(1) !important;
+}
+.app-menu__popover .app-item__label {
+	font-size: 12px !important;
+	font-weight: 400 !important;
+	line-height: 1.2;
+	text-align: center;
+	max-width: 76px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.app-menu__popover .app-item--active .app-item__label {
+	font-weight: 600 !important;
+}
+/* Nextcloud 35+: icons are masks inside .app-icon */
+.app-menu__popover .app-icon {
+	width: 44px !important;
+	height: 44px !important;
+	border-radius: 10px !important;
+	background: var(--fs-tile, var(--fs-brand)) !important;
+	box-shadow: var(--fs-shadow-4) !important;
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+}
+.app-menu__popover .app-icon__img {
+	width: 24px !important;
+	height: 24px !important;
+	background: #ffffff !important;
+}
+.app-menu__popover .app-item[href*="/settings/apps"] .app-icon,
+.app-menu__popover .app-item:not([href]) .app-icon {
+	background: transparent !important;
+	box-shadow: none !important;
+	border: 1px dashed var(--fs-stroke-strong) !important;
+}
+.app-menu__popover .app-item[href*="/settings/apps"] .app-icon__img {
+	background: var(--fs-fg-2) !important;
+}
+/* Nextcloud 35+: quick actions row (New event, document, ...) */
+.app-menu-actions {
+	display: flex !important;
+	flex-wrap: wrap;
+	gap: 4px !important;
+	margin-top: 8px !important;
+	padding-top: 8px !important;
+	border-top: 1px solid var(--fs-stroke) !important;
+}
+.app-menu-actions .app-item {
+	flex-direction: row !important;
+	gap: 8px !important;
+	padding: 6px 10px !important;
+	flex: 1 1 45%;
+	justify-content: flex-start !important;
+}
+.app-menu-actions .app-action-icon {
+	width: 24px !important;
+	height: 24px !important;
+	border-radius: 4px !important;
+	background: transparent !important;
+	flex-shrink: 0;
+}
+.app-menu-actions .app-action-icon__img {
+	width: 20px !important;
+	height: 20px !important;
+	background-size: contain !important;
+	background-position: center !important;
+	background-repeat: no-repeat !important;
+	filter: brightness(0) opacity(.7);
+}
+body[data-themes*="dark"] .app-menu-actions .app-action-icon__img {
+	filter: brightness(0) invert(1) opacity(.8);
+}
+@media (prefers-color-scheme: dark) {
+	body[data-theme-default] .app-menu-actions .app-action-icon__img {
+		filter: brightness(0) invert(1) opacity(.8);
+	}
+}
+.app-menu-actions .app-item__label {
+	max-width: none !important;
+	text-align: left !important;
+	font-size: 13px !important;
+}
+/* Tile colour per app (add your own: .app-item[href*="/apps/<id>"]) */
+.app-item[href*="/apps/dashboard"] { --fs-tile: #0f6cbd; }
+.app-item[href*="/apps/files"] { --fs-tile: #0364b8; }
+.app-item[href*="/apps/photos"] { --fs-tile: #c239b3; }
+.app-item[href*="/apps/activity"] { --fs-tile: #616161; }
+.app-item[href*="/apps/mail"] { --fs-tile: #0078d4; }
+.app-item[href*="/apps/contacts"] { --fs-tile: #038387; }
+.app-item[href*="/apps/calendar"] { --fs-tile: #0f548c; }
+.app-item[href*="/apps/notes"] { --fs-tile: #7719aa; }
+.app-item[href*="/apps/deck"] { --fs-tile: #ca5010; }
+.app-item[href*="/apps/tasks"] { --fs-tile: #2564cf; }
+.app-item[href*="/apps/spreed"] { --fs-tile: #4f52b2; }
+.app-item[href*="/apps/richdocuments"],
+.app-item[href*="/apps/onlyoffice"],
+.app-item[href*="/apps/office"] { --fs-tile: #185abd; }
+.app-item[href*="/apps/launchpad"] { --fs-tile: #008272; }
+.app-item[href*="/apps/forms"] { --fs-tile: #038387; }
+.app-item[href*="/apps/polls"] { --fs-tile: #498205; }
+.app-item[href*="/apps/bookmarks"] { --fs-tile: #bf0077; }
+.app-item[href*="/apps/news"] { --fs-tile: #d83b01; }
+.app-item[href*="/settings/apps"] .app-item__circle {
+	--fs-tile: transparent;
+	box-shadow: none !important;
+	border: 1px dashed var(--fs-stroke-strong) !important;
+}
+.app-item[href*="/settings/apps"] .app-item__icon {
+	filter: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Navigation pane                                                  */
+/* ------------------------------------------------------------------ */
+#app-navigation,
+#app-navigation-vue,
+.app-navigation {
+	background: var(--fs-bg-2) !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	border-right: 1px solid var(--fs-stroke) !important;
+	border-radius: 0 !important;
+}
+.app-navigation-entry,
+.app-navigation-entry-wrapper .app-navigation-entry,
+#app-navigation > ul > li > a {
+	border-radius: 4px !important;
+}
+.app-navigation-entry {
+	position: relative;
+	min-height: 36px;
+}
+.app-navigation-entry:hover:not(.active) {
+	background-color: var(--fs-bg-hover) !important;
+}
+.app-navigation-entry.active,
+.app-navigation-entry-wrapper.active > .app-navigation-entry,
+#app-navigation-vue .app-navigation-entry.active,
+.app-navigation .app-navigation-entry.active,
+.app-navigation-entry-wrapper .app-navigation-entry.active {
+	background-color: var(--fs-brand-light) !important;
+}
+#app-navigation-vue .app-navigation-entry.active:hover {
+	background-color: var(--fs-brand-light-hover) !important;
+}
+.app-navigation-entry.active,
+.app-navigation-entry.active *,
+.app-navigation-entry-wrapper.active > .app-navigation-entry,
+.app-navigation-entry-wrapper.active > .app-navigation-entry * {
+	color: var(--fs-fg) !important;
+	font-weight: 600;
+}
+.app-navigation-entry.active::before,
+.app-navigation-entry-wrapper.active > .app-navigation-entry::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 3px;
+	height: 16px;
+	border-radius: 2px;
+	background: var(--fs-brand);
+	z-index: 1;
+}
+/* "New" button in navigation looks like a primary Fluent button */
+.app-navigation-new button,
+.app-navigation__new,
+.files-navigation .button-vue--vue-primary {
+	border-radius: 4px !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Content area & lists                                             */
+/* ------------------------------------------------------------------ */
+#app-content,
+#app-content-vue,
+.app-content {
+	background: var(--fs-bg) !important;
+	border-radius: 0 !important;
+}
+/* Files list: crisper rows */
+.files-list__row:hover,
+.files-list__row--hover {
+	background-color: var(--fs-bg-hover) !important;
+}
+.files-list__row--active,
+.files-list__row[data-cy-files-list-row-selected="true"],
+.files-list__row--picked {
+	background-color: var(--fs-brand-light) !important;
+}
+.files-list__thead,
+.files-list__row-head {
+	color: var(--fs-fg-3);
+}
+.files-list__row { border-bottom: 1px solid var(--fs-stroke) !important; }
+
+/* Breadcrumbs: bigger heading like office web apps */
+.files-list__breadcrumbs .vue-crumb:last-child > a,
+.files-list__breadcrumbs .vue-crumb:last-child > button,
+.breadcrumb .crumb:last-child {
+	font-weight: 600;
+	font-size: 16px;
+}
+
+/* Dashboard: full-width Office-home layout */
+#app-dashboard {
+	max-width: 1440px;
+	margin: 0 auto !important;
+	padding: 32px 40px 48px !important;
+	box-sizing: border-box;
+}
+#app-dashboard > h2 {
+	text-align: left !important;
+	font-size: 28px !important;
+	font-weight: 600 !important;
+	margin: 0 0 24px !important;
+	padding: 0 !important;
+	color: var(--fs-fg) !important;
+}
+#app-dashboard .panels {
+	display: grid !important;
+	grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)) !important;
+	gap: 20px !important;
+	width: 100% !important;
+	max-width: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	justify-content: stretch !important;
+}
+#app-dashboard .panel {
+	width: auto !important;
+	max-width: none !important;
+	height: auto !important;
+	min-height: 0 !important;
+	max-height: 440px;
+	margin: 0 !important;
+	padding: 0 !important;
+	display: flex !important;
+	flex-direction: column;
+	overflow: hidden;
+	background: var(--fs-bg) !important;
+	border-radius: 8px !important;
+	box-shadow: var(--fs-shadow-4) !important;
+	backdrop-filter: none !important;
+}
+#app-dashboard .panel:hover {
+	box-shadow: var(--fs-shadow-8) !important;
+}
+#app-dashboard .panel--header {
+	height: auto !important;
+	min-height: 0 !important;
+	padding: 16px 20px 12px !important;
+	margin: 0 !important;
+	border-bottom: 1px solid var(--fs-stroke);
+}
+#app-dashboard .panel--header h2 {
+	display: flex !important;
+	align-items: center !important;
+	gap: 10px;
+	height: auto !important;
+	min-height: 0 !important;
+	line-height: 24px !important;
+	font-size: 16px !important;
+	font-weight: 600 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+}
+#app-dashboard .panel--header h2 > *:first-child {
+	flex: 0 0 auto;
+	width: 20px !important;
+	height: 20px !important;
+	background-size: 20px 20px !important;
+	background-position: center !important;
+	margin: 0 !important;
+	padding: 0 !important;
+}
+#app-dashboard .panel--content {
+	height: auto !important;
+	padding: 8px 12px 12px !important;
+	margin: 0 !important;
+	overflow-y: auto;
+}
+/* Small, quiet empty states */
+#app-dashboard .panel--content .empty-content {
+	margin: 16px 0 !important;
+	padding: 0 !important;
+}
+#app-dashboard .panel--content .empty-content__icon,
+#app-dashboard .panel--content .empty-content__icon svg {
+	width: 32px !important;
+	height: 32px !important;
+	min-height: 0 !important;
+}
+#app-dashboard .panel--content .empty-content__icon {
+	margin: 0 auto 4px !important;
+	opacity: .4;
+}
+#app-dashboard .panel--content .empty-content__name {
+	font-size: 13px !important;
+	font-weight: 400 !important;
+	color: var(--fs-fg-3) !important;
+}
+#app-dashboard .panel .list-item,
+#app-dashboard .panel .item-list__entry {
+	border-radius: 4px !important;
+	padding: 6px 8px !important;
+}
+#app-dashboard .panel .list-item:hover,
+#app-dashboard .panel .item-list__entry:hover {
+	background: var(--fs-bg-hover) !important;
+}
+/* "Customize" as a quiet link */
+#app-dashboard .footer {
+	justify-content: flex-start !important;
+	padding: 24px 0 0 !important;
+	margin: 0 !important;
+}
+#app-dashboard .footer .button-vue {
+	background: transparent !important;
+	border: 0 !important;
+	color: var(--fs-brand) !important;
+	padding: 0 4px !important;
+}
+
+/* Calendar */
+body #content-vue .fc td.fc-daygrid-day.fc-day-other,
+body #content-vue .fc td.fc-day-other,
+.fc .fc-day-disabled {
+	background-color: var(--fs-bg-2) !important;
+}
+.fc .fc-day-other .fc-daygrid-day-number {
+	color: var(--fs-fg-3) !important;
+	opacity: .7;
+}
+.fc .fc-day-today {
+	background: var(--fs-brand-light) !important;
+}
+.fc .fc-day-today .fc-daygrid-day-number {
+	background: var(--fs-brand);
+	color: #fff !important;
+	border-radius: 50%;
+	min-width: 24px;
+	text-align: center;
+}
+.fc .fc-col-header-cell {
+	font-weight: 600;
+	color: var(--fs-fg-2);
+}
+.fc-event,
+.fc-daygrid-event {
+	border-radius: 4px !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Controls                                                         */
+/* ------------------------------------------------------------------ */
+.button-vue,
+input[type="submit"],
+input[type="button"],
+.button {
+	border-radius: 4px !important;
+	font-weight: 600;
+}
+.button-vue {
+	min-height: 32px !important;
+}
+.button-vue--vue-primary,
+.button-vue--primary,
+button.primary,
+input[type="submit"].primary,
+.primary {
+	background-color: var(--fs-btn, var(--fs-brand)) !important;
+	color: #fff !important;
+	border: 1px solid transparent !important;
+}
+.button-vue--vue-primary:hover:not(:disabled),
+.button-vue--primary:hover:not(:disabled),
+button.primary:hover:not(:disabled) {
+	background-color: var(--fs-brand-hover) !important;
+}
+.button-vue--vue-primary:active:not(:disabled),
+.button-vue--primary:active:not(:disabled) {
+	background-color: var(--fs-brand-pressed) !important;
+}
+.button-vue--vue-secondary,
+.button-vue--secondary {
+	background-color: var(--fs-bg) !important;
+	border: 1px solid var(--fs-stroke-strong) !important;
+	color: var(--fs-fg) !important;
+}
+.button-vue--vue-secondary:hover:not(:disabled),
+.button-vue--secondary:hover:not(:disabled) {
+	background-color: var(--fs-bg-hover) !important;
+}
+
+/* Inputs: Fluent underline accent */
+input[type="text"], input[type="password"], input[type="email"], input[type="search"],
+input[type="number"], input[type="tel"], input[type="url"], textarea, select,
+.input-field__input {
+	border-radius: 4px !important;
+	border: 1px solid var(--fs-stroke-strong) !important;
+	border-bottom-color: #616161 !important;
+	background-color: var(--fs-bg) !important;
+	box-shadow: none !important;
+}
+input[type="text"]:focus, input[type="password"]:focus, input[type="email"]:focus,
+input[type="search"]:focus, textarea:focus, .input-field__input:focus {
+	border-bottom: 2px solid var(--fs-brand) !important;
+	outline: none !important;
+}
+.input-field__main-wrapper { border-radius: 4px !important; }
+
+/* Menus, popovers, modals */
+.v-popper__inner,
+.popover__inner,
+.action-item__menu,
+.popovermenu,
+.header-menu__content {
+	border-radius: 4px !important;
+	box-shadow: var(--fs-shadow-16) !important;
+	border: 0 !important;
+}
+.modal-container,
+.modal-wrapper .modal-container {
+	border-radius: 8px !important;
+	box-shadow: var(--fs-shadow-28) !important;
+}
+.action-button, .action-link, .action-router {
+	border-radius: 0 !important;
+}
+
+/* Sidebar (details pane) */
+#app-sidebar,
+#app-sidebar-vue,
+.app-sidebar {
+	border-left: 1px solid var(--fs-stroke) !important;
+	box-shadow: none !important;
+	border-radius: 0 !important;
+}
+
+/* Settings pages */
+#app-settings,
+.section {
+	border-radius: 0 !important;
+}
+
+/* Scrollbars */
+* { scrollbar-width: thin; scrollbar-color: #c2c2c2 transparent; }
+
+/* ------------------------------------------------------------------ */
+/* 7. Login / guest pages                                              */
+/* ------------------------------------------------------------------ */
+body#body-login,
+body.guest-box,
+body.layout-guest {
+	background: var(--fs-bg-3) !important;
+	background-image: none !important;
+}
+body#body-login .guest-box,
+body#body-login .login-box,
+body#body-login .wrapper .guest-box,
+body.layout-guest .guest-box {
+	background: var(--fs-bg) !important;
+	color: var(--fs-fg) !important;
+	border-radius: 4px !important;
+	box-shadow: var(--fs-shadow-16) !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	padding: 44px !important;
+	max-width: 440px;
+}
+body#body-login .guest-box *,
+body#body-login .login-box * {
+	--color-main-text: var(--fs-fg);
+}
+body#body-login .login-form__headline,
+body#body-login .guest-box h2 {
+	text-align: left !important;
+	font-size: 24px !important;
+	font-weight: 600 !important;
+	color: var(--fs-fg) !important;
+}
+body#body-login footer,
+body#body-login footer * {
+	color: var(--fs-fg-3) !important;
+}
+/* Guest header: no blue band, logo tinted brand blue */
+#header.header-guest {
+	background: transparent !important;
+	height: auto !important;
+	padding: 32px 0 8px !important;
+	box-shadow: none !important;
+}
+#header.header-guest .logo {
+	/* turns the default white logo blue; remove if you upload a coloured logo */
+	filter: brightness(0) saturate(100%) invert(26%) sepia(93%) saturate(1600%) hue-rotate(194deg) brightness(92%) !important;
+	max-height: 72px;
+}
+/* The footer shares the .guest-box class: keep it plain */
+body#body-login footer.guest-box {
+	background: transparent !important;
+	box-shadow: none !important;
+	padding: 8px !important;
+	max-width: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Talk — Teams-inspired                                            */
+/* ------------------------------------------------------------------ */
+body:has(.app-spreed) {
+	--fs-brand: #5b5fc7;
+	--fs-brand-hover: #4f52b2;
+	--fs-brand-pressed: #444791;
+	--fs-brand-light: #e8ebfa;
+	--fs-brand-light-hover: #dce0fa;
+}
+.app-spreed {
+	--color-primary: var(--fs-brand) !important;
+	--color-primary-light: var(--fs-brand-light) !important;
+	--color-primary-element: var(--fs-brand) !important;
+	--color-primary-element-hover: var(--fs-brand-hover) !important;
+	--color-primary-element-light: var(--fs-brand-light) !important;
+	--color-primary-element-light-hover: var(--fs-brand-light-hover) !important;
+	--color-primary-element-light-text: var(--fs-brand-pressed) !important;
+}
+/* Chat list: grey pane, selected chat is a white card */
+.app-spreed #app-navigation-vue {
+	background: var(--fs-bg-3) !important;
+}
+.app-spreed #app-navigation-vue .list-item {
+	border-radius: 4px !important;
+	background: transparent !important;
+}
+.app-spreed #app-navigation-vue .list-item::before {
+	display: none !important;
+}
+.app-spreed #app-navigation-vue .list-item:hover {
+	background: var(--fs-bg-hover) !important;
+}
+.app-spreed #app-navigation-vue .list-item__wrapper--active .list-item {
+	background: var(--fs-bg) !important;
+	box-shadow: var(--fs-shadow-4) !important;
+}
+.app-spreed #app-navigation-vue .list-item-content__name {
+	font-weight: 600;
+}
+.app-spreed #app-navigation-vue .counter-bubble__counter {
+	background: var(--fs-brand) !important;
+	color: #fff !important;
+}
+/* Conversation header */
+.app-spreed .top-bar {
+	background: var(--fs-bg) !important;
+	border-bottom: 1px solid var(--fs-stroke) !important;
+	min-height: 56px;
+}
+.app-spreed .top-bar .conversation-header__text,
+.app-spreed .top-bar .title {
+	font-size: 18px !important;
+	font-weight: 700 !important;
+}
+/* Messages: grey bubbles for others, lavender for mine, no own avatar */
+.app-spreed .messages-list__scroller,
+.app-spreed .main-view,
+.app-spreed #app-content-vue {
+	background: var(--fs-bg) !important;
+}
+.app-spreed .message-body {
+	box-shadow: none !important;
+}
+.app-spreed .wrapper.incoming .message-body {
+	background: var(--fs-bg-3) !important;
+	border-radius: 4px !important;
+}
+.app-spreed .wrapper.outgoing .message-body {
+	background: var(--fs-brand-light) !important;
+	border-radius: 4px !important;
+}
+.app-spreed .wrapper.outgoing .messages__avatar,
+.app-spreed .wrapper.outgoing .messages__avatar-wrapper {
+	display: none !important;
+}
+.app-spreed .messages__author {
+	font-size: 12px !important;
+	font-weight: 400 !important;
+	color: var(--fs-fg-3) !important;
+}
+.app-spreed .messages-date__text {
+	background: transparent !important;
+	color: var(--fs-fg-3) !important;
+	font-size: 12px !important;
+	font-weight: 400 !important;
+}
+.app-spreed .message-main__text.system-message {
+	font-size: 12px;
+	color: var(--fs-fg-3) !important;
+}
+/* Composer: flat card with accent underline on focus */
+.app-spreed .new-message-form {
+	padding: 8px 16px 16px !important;
+}
+.app-spreed .new-message-form__input {
+	background: var(--fs-bg) !important;
+	border: 1px solid var(--fs-stroke-strong) !important;
+	border-bottom: 2px solid transparent !important;
+	border-radius: 4px !important;
+	box-shadow: var(--fs-shadow-4) !important;
+}
+.app-spreed .new-message-form__input:focus-within {
+	border-bottom-color: var(--fs-brand) !important;
+}
+.app-spreed .new-message-form__input [contenteditable],
+.app-spreed .new-message-form__input .input-field__input,
+.app-spreed .new-message-form__input textarea {
+	border: 0 !important;
+	box-shadow: none !important;
+	background: transparent !important;
+}
+/* Teams dark accent */
+body[data-themes*="dark"]:has(.app-spreed) {
+	--fs-brand: #7f85f5;
+	--fs-brand-hover: #9299f7;
+	--fs-brand-pressed: #6c71d8;
+	--fs-brand-light: #2f2f4a;
+	--fs-brand-light-hover: #3d3e66;
+	--fs-btn: #5b5fc7;
+}
+@media (prefers-color-scheme: dark) {
+	body[data-theme-default]:has(.app-spreed) {
+		--fs-brand: #7f85f5;
+		--fs-brand-hover: #9299f7;
+		--fs-brand-pressed: #6c71d8;
+		--fs-brand-light: #2f2f4a;
+		--fs-brand-light-hover: #3d3e66;
+	--fs-btn: #5b5fc7;
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* 9. Mail — Outlook-inspired                                          */
+/* ------------------------------------------------------------------ */
+.app-mail button[button-id="mail_new_message"] {
+	width: 100%;
+	background: var(--fs-btn, var(--fs-brand)) !important;
+	color: #fff !important;
+	border: 0 !important;
+	font-weight: 600 !important;
+}
+.app-mail button[button-id="mail_new_message"]:hover {
+	background: var(--fs-brand-hover) !important;
+}
+.app-mail button[button-id="mail_new_message"] * {
+	color: #fff !important;
+}
+/* Message list */
+.app-mail .app-content-list {
+	background: var(--fs-bg) !important;
+	border-right: 1px solid var(--fs-stroke) !important;
+}
+.app-mail .section-title {
+	font-size: 13px !important;
+	font-weight: 600 !important;
+	color: var(--fs-fg-2) !important;
+	padding: 16px 16px 4px !important;
+	margin: 0 !important;
+	min-height: 0 !important;
+	height: auto !important;
+}
+.app-mail .envelope {
+	position: relative;
+}
+.app-mail .envelope .list-item {
+	border-radius: 0 !important;
+	border-bottom: 1px solid var(--fs-stroke) !important;
+	padding-left: 14px !important;
+	margin: 0 !important;
+}
+.app-mail .envelope .list-item:hover {
+	background: var(--fs-bg-3) !important;
+}
+.app-mail .envelope.list-item__wrapper--active .list-item,
+.app-mail .envelope.list-item__wrapper--active .list-item:hover {
+	background: var(--fs-brand-light-hover) !important;
+}
+.app-mail .envelope.list-item__wrapper--active .list-item * {
+	color: var(--fs-fg) !important;
+}
+.app-mail .envelope .list-item-content__name {
+	font-size: 14px !important;
+}
+/* Unread: blue bar + blue bold subject instead of a dot */
+.app-mail .envelope:not(.seen) .list-item::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 3px;
+	background: var(--fs-brand);
+}
+.app-mail .envelope:not(.seen) .envelope__subtitle__subject,
+.app-mail .envelope:not(.seen) .envelope__subtitle__subject__text,
+.app-mail .envelope:not(.seen) .list-item-content__subname {
+	color: var(--fs-brand) !important;
+	font-weight: 600 !important;
+}
+.app-mail .envelope .list-item-content__inner__details__extra__indicator {
+	display: none !important;
+}
+/* Reading pane: grey canvas, message as a white card */
+.app-mail #app-content-vue,
+.app-mail .app-content-details {
+	background: var(--fs-bg-3) !important;
+}
+.app-mail .app-content-details > div {
+	background: transparent !important;
+}
+.app-mail .app-content-details h2 {
+	font-size: 20px !important;
+	font-weight: 600 !important;
+	padding-left: 12px;
+}
+.app-mail .envelope--expanded {
+	background: var(--fs-bg) !important;
+	border: 0 !important;
+	border-radius: 8px !important;
+	box-shadow: var(--fs-shadow-4) !important;
+	margin: 8px 12px !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 10. Deck — Planner-style cards                                      */
+/* ------------------------------------------------------------------ */
+.app-deck #app-content-vue,
+.app-deck .board-wrapper,
+.app-deck .board {
+	background: var(--fs-bg-3) !important;
+}
+.app-deck .stack__header,
+.app-deck .stack .stack__title {
+	font-weight: 600 !important;
+}
+.app-deck .card {
+	background: var(--fs-bg) !important;
+	border: 0 !important;
+	border-radius: 6px !important;
+	box-shadow: var(--fs-shadow-4) !important;
+}
+.app-deck .card:hover {
+	box-shadow: var(--fs-shadow-8) !important;
+}
+.app-deck .card.current-card {
+	outline: 2px solid var(--fs-brand) !important;
+}
