@@ -24,5 +24,7 @@ class AddAssetsListener implements IEventListener {
 		// Home page: the script only acts on /apps/dashboard and hides itself elsewhere
 		Util::addStyle(Application::APP_ID, 'home');
 		Util::addScript(Application::APP_ID, 'home', 'core');
+		// Files: files made from the "New" menu open in a new tab
+		Util::addScript(Application::APP_ID, 'newtab', 'core');
 	}
 }

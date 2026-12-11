@@ -16,6 +16,65 @@
 	const user = window.OC && OC.getCurrentUser ? OC.getCurrentUser() : { uid: '', displayName: '' }
 	const lang = document.documentElement.lang || navigator.language || 'en'
 
+	/* ---------- translations ----------
+	 * Nextcloud's own translations first (whatever the user's language),
+	 * borrowed from apps that are loaded on the dashboard. Only phrases no
+	 * Nextcloud app has get a Norwegian fallback below.
+	 */
+	const NC = {
+		'Good morning, {name}': ['dashboard'], 'Good afternoon, {name}': ['dashboard'], 'Good evening, {name}': ['dashboard'],
+		'Good morning': ['dashboard'], 'Good afternoon': ['dashboard'], 'Good evening': ['dashboard'],
+		'Presentation': ['spreed'], 'Whiteboard': ['calendar'],
+		'New document': ['eurooffice'], 'New spreadsheet': ['eurooffice'], 'New presentation': ['eurooffice'],
+		'Create new': ['calendar'], 'All': ['tasks'], 'Favorite': ['spreed'],
+		'Name': ['calendar'], 'Location': ['calendar'], 'Modified': ['circles'], 'Size': ['circles'],
+		'Open {name}': ['circles', 'Open %s'], 'Unread': ['spreed'], 'Important': ['tasks'], 'You': ['spreed'],
+		'Upcoming': ['calendar', 'Upcoming events'], 'Nothing scheduled. Enjoy the free time.': ['calendar', 'No events'],
+		'Mail': ['core', 'Email'], 'Chats': ['spreed', 'Chat'], 'No conversations yet.': ['spreed', 'No conversations found'],
+	}
+	const NB = {
+		'Document': 'Dokument',
+		'Spreadsheet': 'Regneark',
+		'Text': 'Tekst',
+		'New whiteboard': 'Ny tavle',
+		'New text': 'Ny tekst',
+		'Upload / browse': 'Last opp / bla gjennom',
+		'{name} opened in a new tab': '{name} ble åpnet i en ny fane',
+		'Could not create {name}': 'Kunne ikke opprette {name}',
+		'Documents': 'Dokumenter',
+		'Spreadsheets': 'Regneark',
+		'Presentations': 'Presentasjoner',
+		'PDFs': 'PDF-er',
+		'Photos & media': 'Bilder og medier',
+		'Filter by name': 'Filtrer etter navn',
+		'No files match this filter.': 'Ingen filer passer til dette filteret.',
+		'Files you create or edit will show up here.': 'Filer du oppretter eller redigerer, vises her.',
+		'My files': 'Mine filer',
+		'Recent': 'Nylige',
+		'See all': 'Se alle',
+		'Could not load recent files.': 'Kunne ikke laste inn nylige filer.',
+		'Not available.': 'Ikke tilgjengelig.',
+		'Inbox zero. Nicely done.': 'Innboksen er tom. Godt jobbet.',
+		'Tasks & cards': 'Oppgaver og kort',
+		'No cards due. You are all caught up.': 'Ingen kort forfaller. Du er à jour.',
+		'Switch to the new Home': 'Bytt til den nye Hjem-siden',
+		'Classic dashboard': 'Klassisk oversikt',
+	}
+	const isNo = /^(nb|nn|no)\b/i.test(lang)
+	const fill = (str, vars) => {
+		if (vars) for (const k in vars) str = str.split(`{${k}}`).join(vars[k]).replace('%s', vars[k])
+		return str
+	}
+	function T(str, vars) {
+		const nc = NC[str]
+		if (nc && typeof window.t === 'function') {
+			const key = nc[1] || str
+			const out = window.t(nc[0], key, undefined, undefined, { escape: false })
+			if (out && out !== key) return fill(out, vars)
+		}
+		return fill((isNo && NB[str]) || str, vars)
+	}
+
 	/* ---------- tiny DOM helper (always textContent, never innerHTML for data) ---------- */
 	function h(tag, attrs, ...children) {
 		const el = document.createElement(tag)
@@ -80,7 +139,7 @@
 		const hr = new Date().getHours()
 		const part = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'
 		const first = (user.displayName || user.uid || '').split(' ')[0]
-		return first ? `${part}, ${first}` : part
+		return first ? T(`${part}, {name}`, { name: first }) : T(part)
 	}
 
 	/* ---------- data ---------- */
@@ -185,7 +244,7 @@
 	}
 
 	async function createFile(creator, label, tab) {
-		const base = `New ${label.toLowerCase()}`
+		const base = T(`New ${label.toLowerCase()}`)
 		let path = `/${base}${creator.extension}`
 		for (let i = 2; await davExists(path) && i < 100; i++) path = `/${base} (${i})${creator.extension}`
 		const file = await ocs('/ocs/v2.php/apps/files/api/v1/templates/create', {
@@ -211,7 +270,8 @@
 				const st = CREATE_STYLE[c.extension]
 				const btn = h('button', { class: 'fsh-create', type: 'button', title: c.label },
 					h('span', { class: 'fsh-create__tile', style: `background:${st.color}` }, svg(st.icon, 22)),
-					h('span', { class: 'fsh-create__label' }, st.label))
+					h('span', { class: 'fsh-create__label' }, T(st.label)))
+				const name = T(st.label)
 				btn.addEventListener('click', async () => {
 					btn.disabled = true
 					btn.classList.add('fsh-busy')
@@ -219,10 +279,10 @@
 					const tab = window.open('', '_blank')
 					try {
 						await createFile(c, st.label, tab)
-						toast(`${st.label} opened in a new tab`)
+						toast(T('{name} opened in a new tab', { name }))
 					} catch (e) {
 						if (tab) tab.close()
-						toast(`Could not create ${st.label.toLowerCase()}`)
+						toast(T('Could not create {name}', { name: name.toLowerCase() }))
 					} finally {
 						btn.disabled = false
 						btn.classList.remove('fsh-busy')
@@ -232,8 +292,8 @@
 			})
 		buttons.push(h('a', { class: 'fsh-create', href: `${root}/index.php/apps/files/files` },
 			h('span', { class: 'fsh-create__tile fsh-create__tile--ghost' }, svg(ICON.upload, 22)),
-			h('span', { class: 'fsh-create__label' }, 'Upload / browse')))
-		return h('section', { class: 'fsh-createbar', 'aria-label': 'Create new' }, buttons)
+			h('span', { class: 'fsh-create__label' }, T('Upload / browse'))))
+		return h('section', { class: 'fsh-createbar', 'aria-label': T('Create new') }, buttons)
 	}
 
 	/* ---------- recent files widget ---------- */
@@ -253,11 +313,11 @@
 		const tbody = h('tbody')
 		const empty = h('div', { class: 'fsh-empty', hidden: true })
 		const chips = h('div', { class: 'fsh-chips', role: 'tablist' })
-		const search = h('input', { class: 'fsh-filter-input', type: 'search', placeholder: 'Filter by name', 'aria-label': 'Filter by name' })
+		const search = h('input', { class: 'fsh-filter-input', type: 'search', placeholder: T('Filter by name'), 'aria-label': T('Filter by name') })
 		search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); render() })
 
 		FILTERS.forEach(([key, label]) => {
-			const chip = h('button', { class: 'fsh-chip', type: 'button', role: 'tab', 'data-key': key }, label)
+			const chip = h('button', { class: 'fsh-chip', type: 'button', role: 'tab', 'data-key': key }, T(label))
 			chip.addEventListener('click', () => {
 				filter = key
 				localStorage.setItem('fs-home-filter', key)
@@ -276,7 +336,7 @@
 			list = list.slice(0, 15)
 			tbody.replaceChildren(...list.map(row))
 			empty.hidden = list.length > 0
-			empty.textContent = files.length ? 'No files match this filter.' : 'Files you create or edit will show up here.'
+			empty.textContent = files.length ? T('No files match this filter.') : T('Files you create or edit will show up here.')
 		}
 
 		function row(f) {
@@ -289,9 +349,9 @@
 				h('td', { class: 'fsh-name' },
 					icon,
 					h('a', { href: fileLink(f), title: f.name }, f.name),
-					f.favorite ? h('span', { class: 'fsh-star', title: 'Favorite' }, '★') : null),
+					f.favorite ? h('span', { class: 'fsh-star', title: T('Favorite') }, '★') : null),
 				h('td', { class: 'fsh-where' },
-					h('a', { href: folderLink(f.dir), title: f.dir }, f.dir === '/' ? 'My files' : f.dir.split('/').pop())),
+					h('a', { href: folderLink(f.dir), title: f.dir }, f.dir === '/' ? T('My files') : f.dir.split('/').pop())),
 				h('td', { class: 'fsh-when', title: f.modified.toLocaleString(lang) }, ago(f.modified)),
 				h('td', { class: 'fsh-size' }, bytes(f.size)))
 			tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.href = fileLink(f) })
@@ -301,14 +361,14 @@
 
 		const card = h('section', { class: 'fsh-card fsh-recent' },
 			h('header', { class: 'fsh-card__head' },
-				h('h2', {}, 'Recent'),
+				h('h2', {}, T('Recent')),
 				h('div', { class: 'fsh-card__tools' }, search,
-					h('a', { class: 'fsh-link', href: `${root}/index.php/apps/files/recent` }, 'See all'))),
+					h('a', { class: 'fsh-link', href: `${root}/index.php/apps/files/recent` }, T('See all')))),
 			chips,
 			h('div', { class: 'fsh-tablewrap' },
 				h('table', { class: 'fsh-table' },
 					h('thead', {}, h('tr', {},
-						h('th', {}, 'Name'), h('th', {}, 'Location'), h('th', {}, 'Modified'), h('th', { class: 'fsh-size' }, 'Size'))),
+						h('th', {}, T('Name')), h('th', {}, T('Location')), h('th', {}, T('Modified')), h('th', { class: 'fsh-size' }, T('Size')))),
 					tbody)),
 			empty,
 			skeleton(6))
@@ -320,7 +380,7 @@
 		}).catch(() => {
 			card.querySelector('.fsh-skeleton')?.remove()
 			empty.hidden = false
-			empty.textContent = 'Could not load recent files.'
+			empty.textContent = T('Could not load recent files.')
 		})
 		render()
 		return card
@@ -328,6 +388,8 @@
 
 	/* ---------- side widgets ---------- */
 	function listCard({ title, icon, href, tabs, load, emptyText }) {
+		title = T(title)
+		emptyText = T(emptyText)
 		const body = h('ul', { class: 'fsh-list' })
 		const empty = h('div', { class: 'fsh-empty', hidden: true }, emptyText)
 		const tabBar = tabs ? h('div', { class: 'fsh-chips fsh-chips--small', role: 'tablist' }) : null
@@ -336,7 +398,7 @@
 			h('header', { class: 'fsh-card__head' },
 				h('h2', {}, h('span', { class: 'fsh-card__icon' }, svg(icon, 18)), title),
 				h('div', { class: 'fsh-card__tools' },
-					href ? h('a', { class: 'fsh-iconbtn', href, title: 'Open ' + title, 'aria-label': 'Open ' + title }, svg(ICON.open, 16)) : null)),
+					href ? h('a', { class: 'fsh-iconbtn', href, title: T('Open {name}', { name: title }), 'aria-label': T('Open {name}', { name: title }) }, svg(ICON.open, 16)) : null)),
 			tabBar, body, empty, skeleton(3))
 
 		async function refresh() {
@@ -349,12 +411,12 @@
 				card.querySelector('.fsh-skeleton')?.remove()
 				body.replaceChildren()
 				empty.hidden = false
-				empty.textContent = 'Not available.'
+				empty.textContent = T('Not available.')
 			}
 		}
 		if (tabs) {
 			tabs.forEach(([key, label]) => {
-				const chip = h('button', { class: 'fsh-chip', type: 'button', 'aria-selected': String(key === current) }, label)
+				const chip = h('button', { class: 'fsh-chip', type: 'button', 'aria-selected': String(key === current) }, T(label))
 				chip.addEventListener('click', () => {
 					current = key
 					tabBar.querySelectorAll('.fsh-chip').forEach((c) => c.setAttribute('aria-selected', String(c === chip)))
@@ -419,7 +481,7 @@
 		const p = m.messageParameters || {}
 		text = text.replace(/\{([a-z0-9-]+)\}/gi, (_, k) => (p[k] && (p[k].name || p[k].id)) || '')
 		text = text.replace(/[#*_`>~]+/g, '').replace(/\s+/g, ' ').trim()
-		const who = m.actorType === 'users' && m.actorId === user.uid ? 'You' : (m.actorDisplayName || '').split(' ')[0]
+		const who = m.actorType === 'users' && m.actorId === user.uid ? T('You') : (m.actorDisplayName || '').split(' ')[0]
 		return m.systemMessage ? text : (who ? `${who}: ${text}` : text)
 	}
 
@@ -479,7 +541,7 @@
 			const footer = document.querySelector('#app-dashboard .footer')
 			if (!footer) return setTimeout(run, 300)
 			if (footer.querySelector('.fsh-switch')) return
-			const btn = h('button', { class: 'fsh-switch fsh-link', type: 'button' }, 'Switch to the new Home')
+			const btn = h('button', { class: 'fsh-switch fsh-link', type: 'button' }, T('Switch to the new Home'))
 			btn.addEventListener('click', () => { localStorage.removeItem('fs-home'); location.reload() })
 			footer.appendChild(btn)
 		}
@@ -497,7 +559,7 @@
 		const side = h('div', { class: 'fsh-side-col' }, calendarCard(), talkCard(), mailCard(), deckCard())
 		const main = h('div', { class: 'fsh-main-col' }, recentWidget())
 
-		const classic = h('button', { class: 'fsh-link', type: 'button' }, 'Classic dashboard')
+		const classic = h('button', { class: 'fsh-link', type: 'button' }, T('Classic dashboard'))
 		classic.addEventListener('click', () => { localStorage.setItem('fs-home', 'off'); location.reload() })
 
 		const home = h('main', { id: 'fs-home', class: 'fsh' },
