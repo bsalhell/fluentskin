@@ -1146,3 +1146,20 @@ a.fsh-glance__date:hover { color: var(--fsh-brand) !important; }
 .fsh-daypop__actions { display: flex; align-items: center; justify-content: space-between; }
 .fsh-daypop__more { color: var(--fsh-brand) !important; font-size: 12.5px; }
 .fsh-daypop__more:hover { text-decoration: underline; }
+
+/* To-do: compact top — list picker in the header, smaller input and tabs */
+.fsh-helper--todo .fsh-card__head { gap: 6px; }
+.fsh-helper--todo .fsh-card__head h2 { flex: none; }
+.fsh-todo__top { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.fsh-todo__top:has(.fsh-todo__list[hidden]):has(.fsh-todo__sync:empty) { display: flex; }
+.fsh-todo__list {
+	flex: 0 1 auto; max-width: 100%; height: 24px !important; padding: 0 22px 0 6px !important;
+	border: 0 !important; background-color: transparent !important; color: var(--fsh-fg-3) !important;
+	font-size: 12px !important; font-weight: 500; cursor: pointer;
+}
+.fsh-todo__list:hover { background-color: var(--fsh-bg-3) !important; color: var(--fsh-fg) !important; }
+.fsh-helper--todo .fsh-todo__new { height: 30px !important; min-height: 0 !important; font-size: 13px; padding: 0 10px !important; }
+.fsh-helper--todo .fsh-helper__body { gap: 6px !important; }
+.fsh-todo__tabs .fsh-chip { height: 22px !important; min-height: 0 !important; padding: 0 9px !important; font-size: 11.5px !important; }
+.fsh-todo__bar-row { min-height: 0 !important; }
+.fsh-todo__count { font-size: 11px; }

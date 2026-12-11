@@ -199,6 +199,7 @@
 		'Write something…': 'Skriv noe …',
 		'Checklist': 'Sjekkliste',
 		'Small to-do list': 'Liten gjøremålsliste',
+		'New task…': 'Ny oppgave …',
 		'Add a task…': 'Ny oppgave … (! = viktig, «i morgen» = frist)',
 		'Clear completed': 'Fjern fullførte',
 		'Countdown': 'Nedtelling',
@@ -917,9 +918,11 @@
 					p.y = Math.round(p.y * 3.5); p.h = Math.round(p.h * 3.5)
 				}
 			}
+			// Someone who has never set up Home gets the Graphite background (and the Workday layout, below)
+			if (!raw) return { items: {}, bg: { id: 'graphite' }, helpers: [], data: {}, wide: false, saved: [], fresh: true }
 			return { items: saved.items || {}, bg: saved.bg || null, helpers: saved.helpers || [], data: saved.data || {}, wide: !!saved.wide, saved: saved.saved || [] }
 		} catch (e) {
-			return { items: {}, bg: null, helpers: [], data: {}, wide: false, saved: [] }
+			return { items: {}, bg: { id: 'graphite' }, helpers: [], data: {}, wide: false, saved: [], fresh: true }
 		}
 	})()
 	let prefsTimer = null
@@ -1621,7 +1624,7 @@
 		const list$ = h('ul', { class: 'fsh-todo' })
 		const progress = h('div', { class: 'fsh-todo__progress' }, h('span', { class: 'fsh-todo__bar' }))
 		const count = h('span', { class: 'fsh-todo__count' })
-		const input = h('input', { type: 'text', class: 'fsh-helper__input fsh-todo__new', placeholder: T('Add a task…'), maxlength: '160' })
+		const input = h('input', { type: 'text', class: 'fsh-helper__input fsh-todo__new', placeholder: T('New task…'), title: T('Add a task…'), maxlength: '160' })
 		const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` }
 		const dueLabel = (d) => {
 			const diff = Math.round((new Date(d + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5)
@@ -1814,9 +1817,11 @@
 		const clear = toolBtn(ICON.broom, T('Clear completed'), () => ops.clearDone())
 		const openApp = h('a', { class: 'fsh-iconbtn fsh-iconbtn--btn', href: `${root}/index.php/apps/tasks/`, title: T('Open Tasks'), 'aria-label': T('Open Tasks'), hidden: true }, svg(ICON.open || ICON.check, 16))
 		const card = helperCard('todo', T('To-do'), ICON.check,
-			[h('div', { class: 'fsh-todo__top' }, listSel, status), input,
+			[input,
 				h('div', { class: 'fsh-todo__bar-row' }, h('div', { class: 'fsh-todo__tabs', role: 'tablist' }, tabs), count), progress, list$],
 			[openApp, clear])
+		// list picker and sync status live in the header, next to the title
+		card.querySelector('.fsh-card__head h2').after(h('div', { class: 'fsh-todo__top' }, listSel, status))
 
 		// Start: find the Tasks lists; move any to-dos kept on Home over to the chosen list
 		;(async () => {
@@ -2450,7 +2455,8 @@
 		const tidy = h('button', { class: 'fsh-preset__action', type: 'button' }, svg(ICON.broom, 16), T('Tidy up (close gaps)'))
 		tidy.addEventListener('click', (e) => { e.stopPropagation(); close(); grid.tidy() })
 		const reset = h('button', { class: 'fsh-preset__action', type: 'button' }, svg(ICON.left, 16), T('Reset layout'))
-		reset.addEventListener('click', (e) => { e.stopPropagation(); close(); grid.reset() })
+		// Reset = back to the default layout, Workday
+		reset.addEventListener('click', (e) => { e.stopPropagation(); close(); board.applyPreset(PRESETS.find((p) => p.id === 'workday').tiles) })
 		btn.addEventListener('click', (e) => { e.stopPropagation(); if (pop.hidden) draw(); pop.hidden = !pop.hidden })
 		pop.addEventListener('click', (e) => e.stopPropagation())
 		document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close() })
@@ -2944,7 +2950,12 @@
 		grid.onRemove = (id) => board.toggle(id, false)
 		grid.el.fsBoard = board
 		board.recent = recent
-		board.render()
+		const rendered = board.render()
+		// First visit: start from the Workday layout (once the list of app widgets is known)
+		if (PREFS.fresh) {
+			delete PREFS.fresh
+			rendered.then(() => board.applyPreset(PRESETS.find((p) => p.id === 'workday').tiles))
+		}
 
 		// Arrange mode: move and resize the widgets
 		const arrange = h('button', { class: 'fsh-link', type: 'button' }, T('Arrange'))
