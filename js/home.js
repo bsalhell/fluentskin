@@ -2185,7 +2185,7 @@
 		let shownDay = -1
 		const fit = () => {
 			const len = text.textContent.length
-			card.style.setProperty('--fsh-quote-size', len > 140 ? '0.86' : len > 90 ? '1' : len > 50 ? '1.15' : '1.3')
+			card.style.setProperty('--fsh-quote-size', len > 140 ? '0.9' : len > 90 ? '1' : len > 50 ? '1.08' : '1.15')
 		}
 		function show(i, animate) {
 			if (!list.length) { text.textContent = T('Could not load quotes'); who.textContent = ''; return }
@@ -2838,7 +2838,9 @@
 			// Move: drag the card's title bar
 			t.addEventListener('pointerdown', (e) => {
 				if (!editing || e.button !== 0) return
-				const head = e.target.closest('.fsh-card__head') || (t.querySelector('.fsh-bare') && !e.target.closest('.fsh-tile__resize') ? t : null)
+				// cards without a title bar (clocks, quote) move from anywhere on them
+				const headless = t.querySelector('.fsh-bare, .fsh-quote') && !t.querySelector('.fsh-card__head')
+				const head = e.target.closest('.fsh-card__head') || (headless && !e.target.closest('.fsh-tile__resize') ? t : null)
 				if (!head || e.target.closest('a, button, input')) return
 				e.preventDefault()
 				drag(e, t, id, 'move')

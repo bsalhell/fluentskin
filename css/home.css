@@ -1067,7 +1067,7 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-quote__text {
 	margin: 0; padding: 0 !important; border: 0 !important;
 	font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif; font-style: italic;
-	font-size: calc(clamp(14px, 4.2cqw, 24px) * var(--fsh-quote-size, 1)); line-height: 1.4; color: var(--fsh-fg);
+	font-size: calc(clamp(13px, min(3cqw, 7.5cqh), 19px) * var(--fsh-quote-size, 1)); line-height: 1.45; color: var(--fsh-fg);
 	overflow: hidden; text-wrap: pretty;
 }
 .fsh-quote__who { font-size: 13px; font-weight: 600; color: var(--fsh-fg-2); }
@@ -1239,3 +1239,4 @@ body[data-themes*="dark"] #fs-home { --fs-gradient: linear-gradient(135deg, #62a
 .fsh-calc__k--fn { background: color-mix(in srgb, var(--fsh-fg) 14%, var(--fsh-bg)) !important; box-shadow: none; }
 .fsh-calc__k { background: color-mix(in srgb, var(--fsh-fg) 6%, var(--fsh-bg)) !important; }
 .fsh-calc__k.fsh-calc__k--op { background: #ff9f0a !important; color: #fff !important; }
+.fsh-board--edit .fsh-quote { cursor: grab; }
