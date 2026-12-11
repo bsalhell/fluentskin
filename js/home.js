@@ -84,6 +84,24 @@
 		'Added': 'Lagt til',
 		'Close': 'Lukk',
 		'To-do': 'Gjøremål',
+		'Quote of the day': 'Dagens sitat',
+		'A new inspiring quote every 6 hours': 'Et nytt inspirerende sitat hver sjette time',
+		'Another quote': 'Et annet sitat',
+		'Choose a place for the weather': 'Velg sted for været',
+		'Change place': 'Bytt sted',
+		'Copy': 'Kopier',
+		'Open Calendar': 'Åpne Kalender',
+		'New event': 'Ny hendelse',
+		'All day': 'Hele dagen',
+		'More options': 'Flere valg',
+		'Nothing planned': 'Ingenting planlagt',
+		'Could not load the calendar': 'Kunne ikke laste kalenderen',
+		'Event added': 'Hendelsen er lagt til',
+		'Could not save the event': 'Kunne ikke lagre hendelsen',
+		'(No title)': '(Uten tittel)',
+		'Loading…': 'Laster …',
+		'Copied': 'Kopiert',
+		'Could not load quotes': 'Kunne ikke laste sitater',
 		'List': 'Liste',
 		'New list…': 'Ny liste …',
 		'Name of the new list': 'Navn på den nye listen',
@@ -228,6 +246,8 @@
 			if (k === 'class') el.className = v
 			else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
 			else if (k === 'style') el.setAttribute('style', v)
+			// links come partly from other apps' widget data: never allow script URLs
+			else if (k === 'href' && /^\s*(javascript|vbscript|data):/i.test(String(v))) el.setAttribute('href', '#')
 			else el.setAttribute(k, v === true ? '' : v)
 		}
 		for (const c of children.flat()) {
@@ -264,6 +284,9 @@
 		plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z',
 		clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7Z',
 		sun: 'M6.76 4.84 4.96 3.05 3.55 4.46l1.79 1.79 1.42-1.41ZM4 10.5H1v2h3v-2Zm9-9.95h-2V3.5h2V.55Zm7.45 3.91-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79Zm-3.21 13.7 1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4ZM20 10.5v2h3v-2h-3Zm-8-5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm-1 16.95h2V19.5h-2v2.95Zm-7.45-3.91 1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8Z',
+		quote: 'M6.5 10c-.22 0-.43.03-.64.06.07-.23.14-.47.25-.7.11-.33.28-.62.45-.91.16-.31.43-.52.63-.79.21-.26.5-.43.73-.65.22-.23.52-.34.76-.5.25-.14.46-.3.69-.37l.58-.24.5-2.05-.62.15c-.2.05-.44.1-.71.17-.28.05-.57.19-.9.31-.33.15-.7.25-1.04.48-.35.21-.75.39-1.1.67-.34.29-.75.54-1.06.9-.33.35-.66.71-.92 1.12-.27.4-.46.84-.66 1.25-.2.42-.34.85-.46 1.27-.23.83-.33 1.63-.37 2.32-.03.68-.01 1.25.03 1.66l.05.4.04.17A4.5 4.5 0 1 0 6.5 10Zm11 0c-.22 0-.43.03-.64.06.07-.23.14-.47.25-.7.11-.33.28-.62.45-.91.16-.31.43-.52.63-.79.21-.26.5-.43.73-.65.22-.23.52-.34.76-.5.25-.14.46-.3.69-.37l.58-.24.5-2.05-.62.15c-.2.05-.44.1-.71.17-.28.05-.57.19-.9.31-.33.15-.7.25-1.04.48-.35.21-.75.39-1.1.67-.34.29-.75.54-1.06.9-.33.35-.66.71-.92 1.12-.27.4-.46.84-.66 1.25-.2.42-.34.85-.46 1.27-.23.83-.33 1.63-.37 2.32-.03.68-.01 1.25.03 1.66l.05.4.04.17A4.5 4.5 0 1 0 17.5 10Z',
+		shuffle: 'M14 4h6v6l-2.29-2.29-3.79 3.79-1.42-1.42 3.79-3.79L14 4ZM4 18.59 15.59 7l1.41 1.41L5.41 20 4 18.59ZM14 20v-2h2.59l-3.1-3.1 1.41-1.41 3.1 3.1V14h2v6h-6ZM4 5.41 5.41 4l5.17 5.17-1.41 1.41L4 5.41Z',
+		copy: 'M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11v14Z',
 		note: 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2ZM7 7h10v2H7V7Zm0 4h10v2H7v-2Zm0 4h5v2H7v-2Zm7 4.5V15h4.5L14 19.5Z',
 		check: 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm-9 14-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9Z',
 		hourglass: 'M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6Zm10 14.5V20H8v-3.5l4-4 4 4ZM12 11.5l-4-4V4h8v3.5l-4 4Z',
@@ -452,6 +475,7 @@
 		buttons.push(h('a', { class: 'fsh-create', href: `${root}/index.php/apps/files/files` },
 			h('span', { class: 'fsh-create__tile fsh-create__tile--ghost' }, svg(ICON.upload, 22)),
 			h('span', { class: 'fsh-create__label' }, T('Upload / browse'))))
+		buttons.push(glanceStrip())
 		return h('section', { class: 'fsh-createbar', 'aria-label': T('Create new') }, buttons)
 	}
 
@@ -1271,6 +1295,188 @@
 	}
 
 	// Month calendar with ISO week numbers (Monday first)
+	// Links into the Calendar app: a day, or the week a day is in
+	const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+	const calUrl = (d, view = 'timeGridDay') => `${root}/index.php/apps/calendar/${view}/${ymd(d)}`
+
+	/* ---------- Calendar events (CalDAV VEVENT): see a day, add to it ---------- */
+	const CAL = (() => {
+		const C = 'urn:ietf:params:xml:ns:caldav'
+		const home = () => `${root}/remote.php/dav/calendars/${encodeURIComponent(OC.getCurrentUser().uid)}/`
+		const dav = (url, method, body, headers = {}) => fetch(url, {
+			method,
+			headers: { requesttoken: token(), ...(body ? { 'Content-Type': method === 'PUT' ? 'text/calendar; charset=utf-8' : 'application/xml; charset=utf-8' } : {}), ...headers },
+			body,
+		})
+		const xml = (t) => new DOMParser().parseFromString(t, 'application/xml')
+		const tag = (el, ns, n) => el.getElementsByTagNameNS(ns, n)[0]
+		const utc = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+		const ymdc = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`
+		const esc = (t) => t.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1')
+		const unesc = (t) => t.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1')
+		let cache = null
+		async function calendars() {
+			if (cache) return cache
+			const r = await dav(home(), 'PROPFIND',
+				'<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:prop><d:displayname/><d:resourcetype/><c:supported-calendar-component-set/><a:calendar-color/><d:current-user-privilege-set/></d:prop></d:propfind>',
+				{ Depth: '1' })
+			if (r.status !== 207) throw new Error('dav ' + r.status)
+			cache = [...xml(await r.text()).getElementsByTagNameNS('DAV:', 'response')].map((re) => {
+				const href = tag(re, 'DAV:', 'href').textContent
+				return {
+					href, id: href.split('/').filter(Boolean).pop(),
+					name: tag(re, 'DAV:', 'displayname')?.textContent || '',
+					color: tag(re, 'http://apple.com/ns/ical/', 'calendar-color')?.textContent?.slice(0, 7) || '#0f6cbd',
+					cal: !!tag(re, C, 'calendar'),
+					ev: [...re.getElementsByTagNameNS(C, 'comp')].some((c) => c.getAttribute('name') === 'VEVENT'),
+					write: !!re.getElementsByTagNameNS('DAV:', 'write')[0] || !!re.getElementsByTagNameNS('DAV:', 'all')[0],
+				}
+			}).filter((c) => c.cal && c.ev && !c.id.startsWith('app-generated--'))
+			return cache
+		}
+		const parseDt = (v) => {
+			const m = v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z?))?$/)
+			if (!m) return null
+			if (!m[4]) return { allDay: true, d: new Date(+m[1], m[2] - 1, +m[3]) }
+			return { allDay: false, d: m[7] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) }
+		}
+		// Events on one day, recurring ones expanded, from every calendar
+		async function day(d) {
+			const from = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+			const to = new Date(from); to.setDate(to.getDate() + 1)
+			const range = `start="${utc(from)}" end="${utc(to)}"`
+			const cals = await calendars()
+			const out = []
+			await Promise.all(cals.map(async (c) => {
+				const r = await dav(c.href, 'REPORT',
+					`<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data><c:expand ${range}/></c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range ${range}/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`,
+					{ Depth: '1' })
+				if (r.status !== 207) return
+				for (const cd of xml(await r.text()).getElementsByTagNameNS(C, 'calendar-data')) {
+					const lines = cd.textContent.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)
+					let ev = null
+					for (const l of lines) {
+						if (l === 'BEGIN:VEVENT') ev = {}
+						else if (l === 'END:VEVENT') {
+							if (ev?.start) out.push({ title: ev.title || T('(No title)'), start: ev.start, color: c.color })
+							ev = null
+						} else if (ev) {
+							const i = l.indexOf(':')
+							const k = l.slice(0, i).split(';')[0]
+							if (k === 'SUMMARY') ev.title = unesc(l.slice(i + 1))
+							if (k === 'DTSTART') ev.start = parseDt(l.slice(i + 1))
+						}
+					}
+				}
+			}))
+			return out.sort((a, b) => (b.start.allDay - a.start.allDay) || (a.start.d - b.start.d))
+		}
+		async function add(cal, { title, date, allDay, from, to }) {
+			const uid = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now()
+			const now = utc(new Date())
+			let dt
+			if (allDay) {
+				const next = new Date(date); next.setDate(next.getDate() + 1)
+				dt = [`DTSTART;VALUE=DATE:${ymdc(date)}`, `DTEND;VALUE=DATE:${ymdc(next)}`]
+			} else {
+				const at = (hm) => { const [hh, mm] = hm.split(':').map(Number); return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hh, mm) }
+				let a = at(from)
+				let b = at(to)
+				if (b <= a) b = new Date(a.getTime() + 3600000)
+				dt = [`DTSTART:${utc(a)}`, `DTEND:${utc(b)}`]
+			}
+			const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//fluentskin//Home//EN', 'BEGIN:VEVENT',
+				`UID:${uid}`, `DTSTAMP:${now}`, `CREATED:${now}`, `LAST-MODIFIED:${now}`,
+				`SUMMARY:${esc(title)}`, ...dt, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n')
+			const r = await dav(`${cal.href}${uid}.ics`, 'PUT', ics, { 'If-None-Match': '*' })
+			if (!r.ok) throw new Error('put ' + r.status)
+		}
+		return { calendars, day, add }
+	})()
+
+	// Small popover on a calendar day: what is on, and add an event
+	function dayPopover(anchor, d, onAdded) {
+		document.querySelector('.fsh-daypop')?.remove()
+		const list = h('ul', { class: 'fsh-daypop__list' }, h('li', { class: 'fsh-daypop__empty' }, T('Loading…')))
+		const title = h('input', { type: 'text', class: 'fsh-helper__input', placeholder: T('New event'), maxlength: '200' })
+		const allDay = h('input', { type: 'checkbox', id: 'fsh-daypop-ad' })
+		const n = new Date()
+		const startH = d.toDateString() === n.toDateString() ? Math.min(23, n.getHours() + 1) : 9
+		const from = h('input', { type: 'time', class: 'fsh-helper__input', value: `${pad2(startH)}:00`, step: '900' })
+		const to = h('input', { type: 'time', class: 'fsh-helper__input', value: `${pad2(Math.min(23, startH + 1))}:00`, step: '900' })
+		from.addEventListener('change', () => { const [hh, mm] = from.value.split(':').map(Number); to.value = `${pad2(Math.min(23, hh + 1))}:${pad2(mm)}` })
+		const times = h('div', { class: 'fsh-daypop__times' }, from, h('span', {}, '–'), to)
+		allDay.addEventListener('change', () => { times.hidden = allDay.checked })
+		const calSel = h('select', { class: 'fsh-daypop__cal', 'aria-label': T('Calendar') })
+		const save = h('button', { class: 'fsh-helper__btn fsh-helper__btn--primary', type: 'button' }, T('Save'))
+		const more = h('a', { class: 'fsh-daypop__more', href: calUrl(d) }, T('More options'))
+		const pop = h('div', { class: 'fsh-daypop', role: 'dialog', 'aria-label': d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }) },
+			h('div', { class: 'fsh-daypop__head' },
+				h('strong', {}, d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })),
+				h('a', { class: 'fsh-daypop__open', href: calUrl(d), title: T('Open Calendar') }, svg(ICON.open, 14))),
+			list,
+			h('div', { class: 'fsh-daypop__form' }, title,
+				h('label', { class: 'fsh-daypop__ad', for: 'fsh-daypop-ad' }, allDay, T('All day')),
+				times, calSel,
+				h('div', { class: 'fsh-daypop__actions' }, more, save)))
+		;(document.getElementById('fs-home') || document.body).appendChild(pop)
+		// place it next to the day, inside the window
+		const r = anchor.getBoundingClientRect()
+		const pw = pop.offsetWidth
+		const ph = pop.offsetHeight
+		let left = r.right + 8
+		if (left + pw > innerWidth - 8) left = r.left - pw - 8
+		if (left < 8) left = Math.max(8, Math.min(innerWidth - pw - 8, r.left))
+		const top = Math.max(8, Math.min(innerHeight - ph - 8, r.top - 20))
+		pop.style.left = left + 'px'
+		pop.style.top = top + 'px'
+		title.focus()
+
+		const close = () => { pop.remove(); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key, true) }
+		const outside = (e) => { if (!pop.contains(e.target) && !anchor.contains(e.target)) close() }
+		const key = (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target === title) doSave() }
+		document.addEventListener('pointerdown', outside, true)
+		document.addEventListener('keydown', key, true)
+
+		const fmt = (dt) => dt.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
+		async function loadDay() {
+			try {
+				const evs = await CAL.day(d)
+				list.replaceChildren(...(evs.length ? evs.map((e) => h('li', { class: 'fsh-daypop__ev' },
+					h('span', { class: 'fsh-daypop__dot', style: `background:${e.color}` }),
+					h('span', { class: 'fsh-daypop__time' }, e.start.allDay ? T('All day') : fmt(e.start.d)),
+					h('span', { class: 'fsh-daypop__t' }, e.title))) : [h('li', { class: 'fsh-daypop__empty' }, T('Nothing planned'))]))
+			} catch (e) { list.replaceChildren(h('li', { class: 'fsh-daypop__empty' }, T('Could not load the calendar'))) }
+		}
+		CAL.calendars().then((cals) => {
+			const w = cals.filter((c) => c.write)
+			const pref = hdata('eventCal', '')
+			calSel.replaceChildren(...w.map((c) => { const o = h('option', { value: c.id }, c.name || c.id); o.selected = c.id === pref; return o }))
+			calSel.hidden = w.length < 2
+			if (!w.length) { save.disabled = true }
+		}).catch(() => { save.disabled = true })
+		let busy = false
+		async function doSave() {
+			if (busy || !title.value.trim()) { title.focus(); return }
+			busy = true
+			save.disabled = true
+			try {
+				const cal = (await CAL.calendars()).find((c) => c.id === calSel.value) || (await CAL.calendars()).find((c) => c.write)
+				await CAL.add(cal, { title: title.value.trim(), date: d, allDay: allDay.checked, from: from.value, to: to.value })
+				PREFS.data.eventCal = cal.id
+				savePrefs()
+				title.value = ''
+				toast(T('Event added'))
+				await loadDay()
+				onAdded && onAdded(d)
+			} catch (e) { toast(T('Could not save the event')) }
+			busy = false
+			save.disabled = false
+		}
+		save.addEventListener('click', doSave)
+		loadDay()
+	}
+
 	function monthWidget() {
 		let view = new Date()
 		view.setDate(1)
@@ -1293,13 +1499,26 @@
 			const rows = []
 			const d = new Date(start)
 			for (let r = 0; r < 6; r++) {
-				const tr = h('tr', {}, h('td', { class: 'fsh-month__wk' }, String(isoWeek(d))))
+				const tr = h('tr', {}, h('td', { class: 'fsh-month__wk' },
+					h('a', { href: calUrl(d, 'timeGridWeek'), title: `${T('Week')} ${isoWeek(d)}` }, String(isoWeek(d)))))
 				for (let c = 0; c < 7; c++) {
 					const cls = ['fsh-month__d']
 					if (d.getMonth() !== view.getMonth()) cls.push('fsh-month__d--out')
 					if (d.toDateString() === today.toDateString()) cls.push('fsh-month__d--today')
 					if (c >= 5) cls.push('fsh-month__d--we')
-					tr.appendChild(h('td', { class: cls.join(' ') }, h('span', {}, String(d.getDate()))))
+					const day = new Date(d)
+					const a = h('a', {
+						href: calUrl(day),
+						title: day.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }),
+						'aria-haspopup': 'dialog',
+					}, String(d.getDate()))
+					// plain click: small popover to see/add events; cmd/ctrl-click still opens Calendar
+					a.addEventListener('click', (e) => {
+						if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+						e.preventDefault()
+						dayPopover(a, day)
+					})
+					tr.appendChild(h('td', { class: cls.join(' ') }, a))
 					d.setDate(d.getDate() + 1)
 				}
 				rows.push(tr)
@@ -1877,6 +2096,123 @@
 		return card
 	}
 
+	// Quote of the day: one of ~2000 quotes, the same for everyone on a given day
+	let quotesP = null
+	const loadQuotes = () => quotesP || (quotesP = fetch(
+		(window.OC && OC.linkTo ? OC.linkTo('fluentskin', 'js/quotes.json') : `${root}/custom_apps/fluentskin/js/quotes.json`) + '?v=' + (document.querySelector('script[src*="fluentskin/js/home"]')?.src.split('v=')[1] || ''),
+	).then((r) => r.json()).catch(() => { quotesP = null; return [] }))
+	function quoteWidget() {
+		const text = h('blockquote', { class: 'fsh-quote__text' })
+		const who = h('div', { class: 'fsh-quote__who' })
+		// A new quote every 6 hours (00, 06, 12, 18 local time)
+		const dayNo = () => { const n = new Date(); return Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5) * 4 + Math.floor(n.getHours() / 6) }
+		let list = []
+		let idx = -1
+		let shownDay = -1
+		const fit = () => {
+			const len = text.textContent.length
+			card.style.setProperty('--fsh-quote-size', len > 140 ? '0.86' : len > 90 ? '1' : len > 50 ? '1.15' : '1.3')
+		}
+		function show(i, animate) {
+			if (!list.length) { text.textContent = T('Could not load quotes'); who.textContent = ''; return }
+			idx = ((i % list.length) + list.length) % list.length
+			const [q, a] = list[idx]
+			const put = () => { text.textContent = q; who.textContent = a ? '— ' + a : ''; fit() }
+			if (!animate) { put(); return }
+			card.classList.add('fsh-quote--out')
+			setTimeout(() => { put(); card.classList.remove('fsh-quote--out') }, 180)
+		}
+		// A step that walks through every quote before repeating, in a mixed-up order
+		const today = () => { shownDay = dayNo(); return (shownDay * 7919) % Math.max(1, list.length) }
+		const next = toolBtn(ICON.shuffle, T('Another quote'), () => show(Math.floor(Math.random() * list.length), true))
+		const copy = toolBtn(ICON.copy, T('Copy'), async () => {
+			try { await navigator.clipboard.writeText(`«${list[idx][0]}» — ${list[idx][1]}`); toast(T('Copied')) } catch (e) { /* ignore */ }
+		})
+		const card = h('section', { class: 'fsh-card fsh-quote' },
+			h('div', { class: 'fsh-quote__mark', 'aria-hidden': 'true' }, svg(ICON.quote, 28)),
+			h('figure', { class: 'fsh-quote__body' }, text, h('figcaption', {}, who)),
+			h('div', { class: 'fsh-quote__tools' }, h('span', { class: 'fsh-quote__label' }, T('Quote of the day')), next, copy))
+		text.textContent = '…'
+		loadQuotes().then((q) => { list = q; show(today()) })
+		// switch when the next 6-hour slot starts
+		card.timer = setInterval(() => { if (list.length && dayNo() !== shownDay) show(today(), true) }, 60000)
+		return card
+	}
+
+	// Plain one-colour weather icons for met.no symbol codes
+	const WX_ICON = {
+		sun: 'M6.76 4.84 4.96 3.05 3.55 4.46l1.79 1.79 1.42-1.41ZM4 10.5H1v2h3v-2Zm9-9.95h-2V3.5h2V.55Zm7.45 3.91-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79Zm-3.21 13.7 1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4ZM20 10.5v2h3v-2h-3Zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6Zm-1 16.95h2V19.5h-2v2.95Zm-7.45-3.91 1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8Z',
+		moon: 'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1Z',
+		cloud: 'M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A6 6 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96Z',
+		rain: 'M18 6.6A6 6 0 0 0 6.6 5.2 4.6 4.6 0 0 0 7 14.4h10.6a3.9 3.9 0 0 0 .4-7.8ZM7.6 16l-1.5 5h2l1.5-5h-2Zm4.5 0-1.5 5h2l1.5-5h-2Zm4.5 0-1.5 5h2l1.5-5h-2Z',
+		snow: 'M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22v-2Z',
+		bolt: 'M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66l.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21Z',
+		fog: 'M3 15h18v-2H3v2Zm0 4h18v-2H3v2Zm0-8h18V9H3v2Zm0-6v2h18V5H3Z',
+	}
+	const wxPath = (code = '') => WX_ICON[
+		/thunder/.test(code) ? 'bolt' : /snow|sleet/.test(code) ? 'snow' : /rain|shower/.test(code) ? 'rain'
+			: /fog/.test(code) ? 'fog' : /cloudy/.test(code) ? 'cloud' : /night/.test(code) ? 'moon' : 'sun']
+
+	// Right end of the create bar: time, date, week and temperature at a glance
+	function glanceStrip() {
+		// five characters spread evenly, so the time spans exactly the width of the lines under it
+		const chars = Array.from({ length: 5 }, () => h('span', { 'aria-hidden': 'true' }))
+		const time = h('span', { class: 'fsh-glance__time', role: 'img' }, chars)
+		const date = h('a', { class: 'fsh-glance__date', href: `${root}/index.php/apps/calendar/timeGridDay/now`, title: T('Open Calendar') })
+		const week = h('span', { class: 'fsh-glance__week' })
+		const wx = h('button', { class: 'fsh-glance__wx', type: 'button', hidden: true })
+		wx.addEventListener('click', () => {
+			const input = h('input', { type: 'text', class: 'fsh-glance__place', placeholder: T('City, e.g. Oslo'), 'aria-label': T('Choose a place') })
+			const done = () => { input.replaceWith(wx) }
+			input.addEventListener('keydown', async (e) => {
+				if (e.key === 'Escape') { done(); return }
+				if (e.key !== 'Enter' || !input.value.trim()) return
+				await fetch(`${root}${WS}/location`, {
+					method: 'PUT',
+					headers: { ...OCS, requesttoken: token(), 'Content-Type': 'application/json' },
+					body: JSON.stringify({ address: input.value.trim() }),
+				})
+				done()
+				weather()
+			})
+			input.addEventListener('blur', () => setTimeout(() => input.isConnected && done(), 150))
+			wx.replaceWith(input)
+			input.focus()
+		})
+		const row = h('div', { class: 'fsh-glance__row' }, week, wx)
+		const el = h('div', { class: 'fsh-glance', 'aria-live': 'off' }, time,
+			date, row)
+		const WS = '/ocs/v2.php/apps/weather_status/api/v1'
+		const tick = () => {
+			const n = new Date()
+			const hm = `${pad2(n.getHours())}:${pad2(n.getMinutes())}`
+			;[...hm].forEach((ch, i) => { chars[i].textContent = ch })
+			time.setAttribute('aria-label', hm)
+			date.replaceChildren(h('span', {}, n.toLocaleDateString(lang, { weekday: 'long' }).replace(/^./, (ch) => ch.toUpperCase())),
+				h('span', {}, `${pad2(n.getDate())}.${pad2(n.getMonth() + 1)}.${String(n.getFullYear()).slice(-2)}`))
+			week.textContent = `${T('Week')} ${isoWeekOf(n)}`
+		}
+		async function weather() {
+			try {
+				const loc = await ocs(`${WS}/location`)
+				wx.hidden = false
+				if (!loc.lat) { wx.textContent = T('Choose a place'); wx.title = T('Choose a place for the weather'); return }
+				const fc = await ocs(`${WS}/forecast`)
+				const now = fc[0]
+				const place = (loc.address || '').split(',')[0]
+				wx.replaceChildren(svg(wxPath((now.data.next_1_hours || now.data.next_6_hours || {}).summary?.symbol_code), 14),
+					h('span', {}, `${Math.round(now.data.instant.details.air_temperature)}°`))
+				wx.title = place
+				wx.title = `${place} · ${T('Change place')}`
+			} catch (e) { /* no weather, no problem */ }
+		}
+		tick()
+		weather()
+		setInterval(tick, 10000)
+		setInterval(() => { if (document.visibilityState === 'visible') weather() }, 15 * 60000)
+		return el
+	}
+
 	function miniWeatherWidget() {
 		const icon = h('div', { class: 'fsh-mwx__i' })
 		const temp = h('div', { class: 'fsh-big fsh-mwx__t' })
@@ -1966,6 +2302,7 @@
 		'fs-weather': { make: weatherWidget, name: 'Weather', desc: 'Now and the next hours (met.no)', icon: 'sun', size: { w: 8, h: 10 } },
 		'fs-clock': { make: clockWidget, name: 'World clock', desc: 'Time, date and other time zones', icon: 'clock', size: { w: 6, h: 12 } },
 		'fs-month': { make: monthWidget, name: 'Calendar', desc: 'Month view with week numbers', icon: 'calendar', size: { w: 6, h: 15 } },
+		'fs-quote': { make: quoteWidget, name: 'Quote of the day', desc: 'A new inspiring quote every 6 hours', icon: 'quote', size: { w: 8, h: 9 } },
 		'fs-note': { make: noteWidget, name: 'Note', desc: 'A quick note, saved automatically', icon: 'note', size: { w: 6, h: 12 } },
 		'fs-todo': { make: todoWidget, name: 'To-do', desc: 'Synced with the Tasks app: tick off, star, due dates', icon: 'check', size: { w: 7, h: 18 } },
 		'fs-countdown': { make: countdownWidget, name: 'Countdown', desc: 'Days until a date', icon: 'hourglass', size: { w: 6, h: 8 } },
