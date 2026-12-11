@@ -1064,9 +1064,8 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-quote__mark { position: absolute; right: -2%; top: 50%; transform: translateY(-50%); fill: #8e5cd9; opacity: .08; pointer-events: none; }
 .fsh-quote__mark svg { width: min(70cqh, 45cqw); height: min(70cqh, 45cqw); }
 .fsh-quote__top { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 2px; }
-.fsh-quote__top .fsh-iconbtn { opacity: 0; transition: opacity .15s; }
+.fsh-quote__top .fsh-iconbtn { opacity: .6; transition: opacity .15s; }
 .fsh-quote:hover .fsh-quote__top .fsh-iconbtn, .fsh-quote:focus-within .fsh-quote__top .fsh-iconbtn { opacity: 1; }
-@media (hover: none) { .fsh-quote__top .fsh-iconbtn { opacity: .7; } }
 .fsh-quote__body { position: relative; flex: 1; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 0; text-align: center; transition: opacity .18s, transform .18s; }
 .fsh-quote--out .fsh-quote__body { opacity: 0; transform: translateY(4px); }
 .fsh-quote__text {
