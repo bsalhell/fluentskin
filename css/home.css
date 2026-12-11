@@ -1269,3 +1269,38 @@ button.fsh-switch:hover { filter: brightness(1.08); }
 /* the remove badge sits half outside the top-left corner so it never covers that resize handle */
 .fsh-board--edit .fsh-tile__ctl--x { left: -6px; top: -6px; z-index: 4; }
 .fsh-board--edit .fsh-tile__resize { z-index: 3; }
+
+/* ---------- phones ---------- */
+@media (max-width: 600px) {
+	/* greeting on its own line, the tools in one row that scrolls sideways */
+	.fsh-hero { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 14px; }
+	.fsh-hero h1 { font-size: 24px; line-height: 30px; }
+	.fsh-hero__tools { gap: 14px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+	.fsh-hero__tools::-webkit-scrollbar { display: none; }
+	.fsh-hero__tools > * { flex: none; }
+	/* arranging and full width make no sense on a phone (cards stack) */
+	.fsh-hero__tools .fsh-arrange, .fsh-hero__tools .fsh-wide { display: none !important; }
+
+	/* create buttons in a tidy two-column grid; upload and the clock card full width */
+	.fsh-createbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+	.fsh-createbar > * { min-width: 0; margin: 0 !important; }
+	.fsh-createbar > .fsh-create { width: 100%; }
+	.fsh-createbar > a.fsh-create, .fsh-createbar > .fsh-glance { grid-column: 1 / -1; }
+	.fsh-glance { justify-content: space-between; height: 54px; }
+
+	/* small widgets two side by side, the rest full width */
+	.fsh-board { flex-direction: row !important; flex-wrap: wrap; gap: 10px !important; }
+	.fsh-tile { width: 100%; }
+	.fsh-tile:has(.fsh-bare) { width: calc(50% - 5px); }
+	.fsh-tile:has(.fsh-bare) > .fsh-card { height: 130px; }
+	.fsh-tile:has(.fsh-quote) > .fsh-card { height: 180px; }
+	.fsh-tile:has(.fsh-note) > .fsh-card { height: 200px; }
+
+	/* Recent files: filters on one scrolling line, only name and when */
+	.fsh-chips { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+	.fsh-chips::-webkit-scrollbar { display: none; }
+	.fsh-chips > * { flex: none; }
+	.fsh-tile[data-id="recent"] th:nth-child(2), .fsh-tile[data-id="recent"] .fsh-where,
+	.fsh-tile[data-id="recent"] th:nth-child(4), .fsh-tile[data-id="recent"] .fsh-size { display: none; }
+	.fsh-tile[data-id="recent"] .fsh-when { white-space: nowrap; text-align: right; }
+}

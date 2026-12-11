@@ -3110,7 +3110,7 @@
 		}
 
 		// Arrange mode: move and resize the widgets
-		const arrange = h('button', { class: 'fsh-link', type: 'button' }, T('Arrange'))
+		const arrange = h('button', { class: 'fsh-link fsh-arrange', type: 'button' }, T('Arrange'))
 		arrange.addEventListener('click', () => {
 			const on = !grid.el.classList.contains('fsh-board--edit')
 			grid.setEditing(on)
