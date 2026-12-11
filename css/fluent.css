@@ -5,6 +5,21 @@
  * Change the brand colour in one place: --fs-brand* below.
  */
 
+@font-face {
+	font-family: "Fluent Inter";
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url("../fonts/InterVariable.woff2") format("woff2");
+}
+@font-face {
+	font-family: "Fluent Inter";
+	font-style: italic;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url("../fonts/InterVariable-Italic.woff2") format("woff2");
+}
+
 /* ------------------------------------------------------------------ */
 /* 1. Design tokens                                                    */
 /* ------------------------------------------------------------------ */
@@ -39,7 +54,8 @@ body[data-theme-light] {
 	--fs-shadow-8: 0 0 2px rgba(0, 0, 0, .12), 0 4px 8px rgba(0, 0, 0, .14);
 	--fs-shadow-16: 0 0 2px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .14);
 	--fs-shadow-28: 0 0 8px rgba(0, 0, 0, .12), 0 14px 28px rgba(0, 0, 0, .14);
-	--fs-font: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Roboto, Arial, sans-serif;
+	/* Apple's San Francisco on Apple devices, bundled Inter (open licence, SF-like) everywhere else */
+	--fs-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Fluent Inter", "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
 	/* --- map onto Nextcloud variables --- */
 	--font-face: var(--fs-font) !important;
@@ -1381,3 +1397,25 @@ body #content-vue .fc .fc-day-today {
 
 /* Login card */
 body#body-login .guest-box { border-radius: var(--fs-radius-card) !important; }
+
+/* ------------------------------------------------------------------ */
+/* 12. Apple-style typography                                          */
+/* ------------------------------------------------------------------ */
+html, body {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+	font-optical-sizing: auto;
+}
+/* Headings: semibold with slightly tighter tracking */
+h1, h2, h3,
+.fsh-hero h1,
+#app-dashboard > h2,
+.files-list__breadcrumbs .vue-crumb:last-child > a,
+.app-spreed .top-bar .conversation-header__text,
+.app-mail .app-content-details h2 {
+	font-weight: 600 !important;
+	letter-spacing: -0.015em;
+}
+.fsh-hero h1 { letter-spacing: -0.022em; }
+#header .app-menu__current-app-name { letter-spacing: -0.01em; }

@@ -60,6 +60,10 @@ cd custom_apps/fluentskin && git pull
 
 Nextcloud in Docker: run the same commands through `docker exec -it <container> sh`, where `custom_apps` is `/var/www/html/custom_apps`.
 
+## Fonts
+
+Apple devices use the system font (San Francisco). Everyone else gets **Inter** (v4.1, bundled in `fonts/`), an open-source typeface designed to look close to it. Inter is © The Inter Project Authors, licensed under the SIL Open Font License 1.1 (see `fonts/Inter-LICENSE.txt`).
+
 ## Customising
 
 - **Brand colour:** edit `--fs-brand*` and `--fs-header-bg` at the top of `css/fluent.css`.
