@@ -365,3 +365,160 @@ body.fs-home-active #app-content-vue {
 	min-height: 100% !important;
 	align-self: flex-start !important;
 }
+
+/* ------------------------------------------------------------------ */
+/* Free grid: 12 columns × 40px rows; tiles are moved and resized      */
+/* ------------------------------------------------------------------ */
+.fsh-board {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	grid-auto-rows: 40px;
+	gap: 16px;
+	position: relative;
+}
+.fsh-tile {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	transition: grid-column .12s, grid-row .12s;
+}
+.fsh-tile > .fsh-card {
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+/* Card bodies scroll inside their tile */
+.fsh-tile .fsh-list,
+.fsh-tile .fsh-tablewrap,
+.fsh-tile .fsh-borrowed {
+	flex: 1 1 auto;
+	min-height: 0;
+	max-height: none;
+	overflow: auto;
+}
+.fsh-tile .fsh-empty { flex: 1 1 auto; }
+.fsh-tile__resize { display: none; }
+
+/* Arrange mode */
+.fsh-board--edit {
+	background-image:
+		linear-gradient(to right, transparent calc(100% - 1px), var(--fs-card-stroke, #ebebeb) 0);
+	background-size: calc((100% + 16px) / 12) 100%;
+	border-radius: 12px;
+}
+.fsh-board--edit .fsh-tile > .fsh-card {
+	outline: 2px dashed color-mix(in srgb, var(--fsh-brand) 45%, transparent);
+	outline-offset: -2px;
+	user-select: none;
+}
+.fsh-board--edit .fsh-tile > .fsh-card > * { pointer-events: none; }
+.fsh-board--edit .fsh-tile > .fsh-card > .fsh-card__head {
+	pointer-events: auto;
+	cursor: grab;
+	background: color-mix(in srgb, var(--fsh-brand) 7%, transparent);
+}
+.fsh-board--edit .fsh-tile__resize {
+	display: block;
+	position: absolute;
+	right: 2px;
+	bottom: 2px;
+	width: 22px;
+	height: 22px;
+	min-height: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 0 0 10px 0 !important;
+	cursor: nwse-resize;
+	background:
+		linear-gradient(135deg, transparent 55%, var(--fsh-brand) 55%, var(--fsh-brand) 62%, transparent 62%, transparent 72%, var(--fsh-brand) 72%, var(--fsh-brand) 79%, transparent 79%) !important;
+	z-index: 2;
+}
+.fsh-tile--drag { z-index: 5; transition: none; }
+.fsh-tile--drag > .fsh-card {
+	box-shadow: 0 12px 32px rgba(0, 0, 0, .18) !important;
+	cursor: grabbing;
+}
+.fsh-board__hint {
+	margin: -4px 0 12px;
+	color: var(--fsh-fg-3);
+	font-size: 13px;
+}
+.fsh-board__hint[hidden] { display: none; }
+
+/* Small screens: one column in reading order, no arranging */
+@media (max-width: 900px) {
+	.fsh-board { display: flex; flex-direction: column; }
+	.fsh-tile { grid-column: auto !important; grid-row: auto !important; }
+	.fsh-tile > .fsh-card { height: auto; max-height: 520px; }
+	.fsh-board--edit .fsh-tile__resize { display: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Background: soft mesh gradient behind the cards (cards stay solid)  */
+/* ------------------------------------------------------------------ */
+body.fs-home-active.fs-home-bg #app-content-vue {
+	background-color: var(--fsh-page-base, #fbfbfd) !important;
+	background-image: var(--fsh-page-bg) !important;
+	background-attachment: fixed !important;
+	background-repeat: no-repeat !important;
+	background-size: 100% 100% !important;
+}
+body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
+@media (prefers-color-scheme: dark) { body[data-theme-default].fs-home-bg { --fsh-page-base: #161618; } }
+/* Cards float a little above the colour */
+.fs-home-bg .fsh-card,
+.fs-home-bg .fsh-create {
+	border-color: transparent !important;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 4px 16px rgba(0, 0, 0, .06) !important;
+}
+.fs-home-bg .fsh-create:hover { box-shadow: 0 2px 4px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .1) !important; }
+
+/* Picker */
+.fsh-bgpick { position: relative; }
+.fsh-bgpick__pop {
+	position: absolute;
+	right: 0;
+	top: calc(100% + 8px);
+	z-index: 50;
+	display: grid;
+	grid-template-columns: repeat(4, 76px);
+	gap: 6px;
+	padding: 12px;
+	background: var(--fsh-bg);
+	border-radius: 14px;
+	box-shadow: 0 0 2px rgba(0, 0, 0, .12), 0 12px 32px rgba(0, 0, 0, .16);
+}
+.fsh-bgpick__pop[hidden] { display: none; }
+.fsh-swatch {
+	position: relative;
+	display: flex !important;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 4px !important;
+	min-height: 0 !important;
+	height: auto !important;
+	background: none !important;
+	border: 0 !important;
+	border-radius: 10px !important;
+	color: var(--fsh-fg-2) !important;
+	font-size: 11px;
+	font-weight: 400 !important;
+	cursor: pointer;
+}
+.fsh-swatch:hover { background: var(--fsh-hover) !important; }
+.fsh-swatch__dot {
+	width: 48px;
+	height: 32px;
+	border-radius: 8px;
+	background: var(--fsh-bg-3);
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
+}
+.fsh-swatch__dot--rainbow {
+	background: conic-gradient(from 200deg, #ffb3c7, #ffd6a5, #fdffb6, #caffbf, #9bf6ff, #a0c4ff, #bdb2ff, #ffb3c7);
+	opacity: .85;
+}
+.fsh-swatch[aria-checked="true"] .fsh-swatch__dot { box-shadow: 0 0 0 2px var(--fsh-bg), 0 0 0 4px var(--fsh-brand); }
+.fsh-swatch[aria-checked="true"] .fsh-swatch__label { color: var(--fsh-brand); font-weight: 600; }
+.fsh-swatch__input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }

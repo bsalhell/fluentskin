@@ -28,11 +28,12 @@
 		'Good morning': ['dashboard'], 'Good afternoon': ['dashboard'], 'Good evening': ['dashboard'],
 		'Presentation': ['spreed'], 'Whiteboard': ['calendar'],
 		'New document': ['eurooffice'], 'New spreadsheet': ['eurooffice'], 'New presentation': ['eurooffice'],
+		'None': ['core'], 'Background': ['theming'],
 		'Create new': ['calendar'], 'All': ['tasks'], 'Favorite': ['spreed'],
 		'Name': ['calendar'], 'Location': ['calendar'], 'Modified': ['circles'], 'Size': ['circles'],
 		'Open {name}': ['circles', 'Open %s'], 'Unread': ['spreed'], 'Important': ['tasks'], 'You': ['spreed'],
 		'Upcoming': ['calendar', 'Upcoming events'], 'Nothing scheduled. Enjoy the free time.': ['calendar', 'No events'],
-		'Customize': ['dashboard'],
+		'Customize': ['dashboard'], 'Done': ['core'],
 		'Mail': ['core', 'Email'], 'Chats': ['spreed', 'Chat'], 'No conversations yet.': ['spreed', 'No conversations found'],
 	}
 	const NB = {
@@ -63,6 +64,19 @@
 		'Switch to the new Home': 'Bytt til den nye Hjem-siden',
 		'Classic dashboard': 'Klassisk oversikt',
 		'Nothing here yet.': 'Ingenting her ennå.',
+		'Arrange': 'Ordne',
+		'Reset layout': 'Tilbakestill oppsett',
+		'Drag a title to move, drag the corner to resize': 'Dra i tittelen for å flytte, dra i hjørnet for å endre størrelse',
+		'Resize': 'Endre størrelse',
+		'Background': 'Bakgrunn',
+		'None': 'Ingen',
+		'Sky': 'Himmel',
+		'Lavender': 'Lavendel',
+		'Peach': 'Fersken',
+		'Mint': 'Mint',
+		'Sunset': 'Solnedgang',
+		'Graphite': 'Grafitt',
+		'Own colour': 'Egen farge',
 	}
 	const isNo = /^(nb|nn|no)\b/i.test(lang)
 	const fill = (str, vars) => {
@@ -608,7 +622,7 @@
 	// "Recommended files" repeats Home's own Recent list
 	const SKIP = new Set(['recommendations'])
 
-	function widgetBoard(sideCol, moreGrid) {
+	function widgetBoard(grid) {
 		const cards = new Map()
 		let widgets = {}
 
@@ -652,9 +666,7 @@
 				}
 				return cards.get(id)
 			})
-			sideCol.replaceChildren(...list.slice(0, 4))
-			moreGrid.replaceChildren(...list.slice(4))
-			moreGrid.hidden = list.length <= 4
+			grid.setCards([['recent', api.recent], ...ids.map((id, i) => [id, list[i]])])
 		}
 
 		// "Customize": Nextcloud's own dialog, so the choice is saved on the server
@@ -672,7 +684,280 @@
 			obs.observe(document.body, { childList: true, subtree: false })
 		}
 
-		return { render, customize, refreshAll: () => cards.forEach((c) => c.refresh && c.refresh()) }
+		const api = { render, customize, refreshAll: () => cards.forEach((c) => c.refresh && c.refresh()) }
+		return api
+	}
+
+	/* ---------- saved Home preferences (grid + background), per user on the server ---------- */
+	const PREFS = (() => {
+		try {
+			const raw = (window.OCP && OCP.InitialState && OCP.InitialState.loadState('fluentskin', 'home_grid', '')) || localStorage.getItem('fs-home-grid') || ''
+			const saved = raw ? JSON.parse(raw) : {}
+			return { items: saved.items || {}, bg: saved.bg || null }
+		} catch (e) {
+			return { items: {}, bg: null }
+		}
+	})()
+	let prefsTimer = null
+	function savePrefs() {
+		const value = JSON.stringify({ v: 1, items: PREFS.items, bg: PREFS.bg })
+		localStorage.setItem('fs-home-grid', value)
+		clearTimeout(prefsTimer)
+		prefsTimer = setTimeout(() => {
+			fetch(`${root}/ocs/v2.php/apps/provisioning_api/api/v1/config/users/fluentskin/home_grid`, {
+				method: 'POST',
+				headers: { ...OCS, requesttoken: token(), 'Content-Type': 'application/json' },
+				body: JSON.stringify({ configValue: value }),
+			}).catch(() => {})
+		}, 600)
+	}
+
+	/* ---------- background: soft, Apple-like mesh gradients behind the cards ---------- */
+	// Each preset is three hues; the gradient is made of soft colour "glows"
+	const BACKGROUNDS = [
+		['none', 'None', null],
+		['sky', 'Sky', [205, 190, 230]],
+		['lavender', 'Lavender', [265, 300, 220]],
+		['peach', 'Peach', [20, 345, 40]],
+		['mint', 'Mint', [155, 185, 120]],
+		['sunset', 'Sunset', [25, 330, 270]],
+		['graphite', 'Graphite', [220, 240, 200], true],
+	]
+	const isDark = () => document.body.matches('[data-themes*="dark"]')
+		|| (document.body.matches('[data-theme-default]') && matchMedia('(prefers-color-scheme: dark)').matches)
+
+	function meshGradient(hues, muted) {
+		const dark = isDark()
+		const sat = muted ? 18 : dark ? 55 : 85
+		const light = dark ? 32 : 86
+		const a = dark ? 0.55 : 0.7
+		const [h1, h2, h3] = hues
+		const c = (hue, alpha) => `hsla(${hue}, ${sat}%, ${light}%, ${alpha})`
+		return [
+			`radial-gradient(60% 55% at 12% 8%, ${c(h1, a)} 0%, transparent 70%)`,
+			`radial-gradient(55% 50% at 92% 12%, ${c(h2, a * 0.85)} 0%, transparent 70%)`,
+			`radial-gradient(70% 60% at 78% 95%, ${c(h3, a * 0.75)} 0%, transparent 70%)`,
+			`radial-gradient(50% 45% at 20% 90%, ${c(h2, a * 0.5)} 0%, transparent 70%)`,
+		].join(', ')
+	}
+	const hueOf = (hex) => {
+		const n = parseInt(hex.slice(1), 16)
+		const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255
+		const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
+		if (!d) return 220
+		const hh = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+		return Math.round((hh * 60 + 360) % 360)
+	}
+	function applyBackground() {
+		const bg = PREFS.bg
+		let image = ''
+		if (bg && bg.id === 'custom' && bg.color) {
+			const hh = hueOf(bg.color)
+			image = meshGradient([hh, (hh + 35) % 360, (hh + 325) % 360])
+		} else if (bg) {
+			const preset = BACKGROUNDS.find((b) => b[0] === bg.id)
+			if (preset && preset[2]) image = meshGradient(preset[2], preset[3])
+		}
+		document.body.style.setProperty('--fsh-page-bg', image || 'none')
+		document.body.classList.toggle('fs-home-bg', !!image)
+	}
+
+	function backgroundPicker() {
+		const wrap = h('div', { class: 'fsh-bgpick' })
+		const btn = h('button', { class: 'fsh-link', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, T('Background'))
+		const pop = h('div', { class: 'fsh-bgpick__pop', hidden: true, role: 'menu' })
+		const mark = () => pop.querySelectorAll('.fsh-swatch').forEach((sw) => {
+			const cur = (PREFS.bg && PREFS.bg.id) || 'none'
+			sw.setAttribute('aria-checked', String(sw.dataset.id === cur))
+		})
+		const choose = (bg) => { PREFS.bg = bg; applyBackground(); mark(); savePrefs() }
+		for (const [id, label, hues, muted] of BACKGROUNDS) {
+			const sw = h('button', { class: 'fsh-swatch', type: 'button', role: 'menuitemradio', 'data-id': id, title: T(label) },
+				h('span', { class: 'fsh-swatch__dot', style: hues ? `background:#fff;background-image:${meshGradient(hues, muted).replace(/"/g, "'")}` : '' }),
+				h('span', { class: 'fsh-swatch__label' }, T(label)))
+			sw.addEventListener('click', () => choose(id === 'none' ? null : { id }))
+			pop.appendChild(sw)
+		}
+		// Own colour: any colour becomes a soft gradient around its hue
+		const input = h('input', { type: 'color', class: 'fsh-swatch__input', value: (PREFS.bg && PREFS.bg.color) || '#7fa8e0', 'aria-label': T('Own colour') })
+		const own = h('label', { class: 'fsh-swatch', 'data-id': 'custom', role: 'menuitemradio', title: T('Own colour') },
+			h('span', { class: 'fsh-swatch__dot fsh-swatch__dot--rainbow' }), h('span', { class: 'fsh-swatch__label' }, T('Own colour')), input)
+		input.addEventListener('input', () => choose({ id: 'custom', color: input.value }))
+		pop.appendChild(own)
+		btn.addEventListener('click', (e) => {
+			e.stopPropagation()
+			pop.hidden = !pop.hidden
+			btn.setAttribute('aria-expanded', String(!pop.hidden))
+			mark()
+		})
+		document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false') } })
+		document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pop.hidden = true })
+		wrap.append(btn, pop)
+		return wrap
+	}
+
+	/* ---------- free grid (move + resize, saved per user on the server) ---------- */
+	const COLS = 12
+	const ROW = 40 // px per grid row
+	const GAP = 16
+
+	function gridBoard() {
+		const el = h('div', { class: 'fsh-board' })
+		const hint = h('div', { class: 'fsh-board__hint', hidden: true }, T('Drag a title to move, drag the corner to resize'))
+		const tiles = new Map() // id -> tile element
+		let order = [] // ids currently shown
+		let pos = PREFS.items // id -> { x, y, w, h }
+		let editing = false
+
+		const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+		// Default spot for a widget that has none yet
+		function place(id, index) {
+			if (id === 'recent') return { x: 0, y: 0, w: 8, h: 14 }
+			const size = { w: 4, h: 9 }
+			const taken = order.filter((o) => o !== id && pos[o]).map((o) => pos[o])
+			// Right-hand column first, then rows below
+			const tryAt = (x, y) => !taken.some((t) => overlaps(t, { x, y, ...size }))
+			if (index <= 4) for (let y = 0; y < 200; y++) if (tryAt(8, y)) return { x: 8, y, ...size }
+			for (let y = 0; y < 400; y++) for (let x = 0; x + size.w <= COLS; x += 4) if (tryAt(x, y)) return { x, y, ...size }
+			return { x: 0, y: 999, ...size }
+		}
+
+		// Push overlapping tiles down, then let everything float up (no gaps)
+		function settle(fixed) {
+			const ids = [...order].sort((a, b) => (a === fixed ? -1 : b === fixed ? 1 : 0) || pos[a].y - pos[b].y || pos[a].x - pos[b].x)
+			const placed = []
+			for (const id of ids) {
+				const p = pos[id]
+				if (id !== fixed) {
+					// float up as far as possible
+					while (p.y > 0 && !placed.some((q) => overlaps({ ...p, y: p.y - 1 }, pos[q]))) p.y--
+					// then down below anything it still overlaps
+					let hit
+					while ((hit = placed.find((q) => overlaps(p, pos[q])))) p.y = pos[hit].y + pos[hit].h
+				}
+				placed.push(id)
+			}
+		}
+
+		function apply() {
+			for (const id of order) {
+				const t = tiles.get(id)
+				const p = pos[id]
+				t.style.gridColumn = `${p.x + 1} / span ${p.w}`
+				t.style.gridRow = `${p.y + 1} / span ${p.h}`
+				t.style.order = String(p.y * COLS + p.x) // reading order on small screens
+			}
+		}
+
+		function save() {
+			PREFS.items = pos
+			savePrefs()
+		}
+
+		function tileFor(id, card) {
+			let t = tiles.get(id)
+			if (t && t.firstElementChild === card) return t
+			if (!t) {
+				t = h('div', { class: 'fsh-tile', 'data-id': id })
+				const grip = h('button', { class: 'fsh-tile__resize', type: 'button', title: T('Resize'), 'aria-label': T('Resize') })
+				t.append(card, grip)
+				tiles.set(id, t)
+				wire(t, id, grip)
+			} else {
+				t.replaceChild(card, t.firstElementChild)
+			}
+			return t
+		}
+
+		function pitch() {
+			const w = el.clientWidth
+			return { x: (w - GAP * (COLS - 1)) / COLS + GAP, y: ROW + GAP }
+		}
+
+		function wire(t, id, grip) {
+			// Move: drag the card's title bar
+			t.addEventListener('pointerdown', (e) => {
+				if (!editing || e.button !== 0) return
+				const head = e.target.closest('.fsh-card__head')
+				if (!head || e.target.closest('a, button, input')) return
+				e.preventDefault()
+				drag(e, t, id, 'move')
+			})
+			// Resize: drag the corner
+			grip.addEventListener('pointerdown', (e) => {
+				if (!editing || e.button !== 0) return
+				e.preventDefault()
+				e.stopPropagation()
+				drag(e, t, id, 'resize')
+			})
+		}
+
+		function drag(e, t, id, mode) {
+			const start = { ...pos[id] }
+			const sx = e.clientX
+			const sy = e.clientY
+			const P = pitch()
+			t.classList.add('fsh-tile--drag')
+			t.setPointerCapture(e.pointerId)
+			const move = (ev) => {
+				const dx = ev.clientX - sx
+				const dy = ev.clientY - sy
+				const p = pos[id]
+				if (mode === 'move') {
+					p.x = Math.max(0, Math.min(COLS - p.w, Math.round(start.x + dx / P.x)))
+					p.y = Math.max(0, Math.round(start.y + dy / P.y))
+					// follow the pointer smoothly between snaps
+					t.style.transform = `translate(${dx - (p.x - start.x) * P.x}px, ${dy - (p.y - start.y) * P.y}px)`
+				} else {
+					p.w = Math.max(2, Math.min(COLS - p.x, Math.round(start.w + dx / P.x)))
+					p.h = Math.max(3, Math.round(start.h + dy / P.y))
+				}
+				settle(id)
+				apply()
+			}
+			const up = () => {
+				t.releasePointerCapture(e.pointerId)
+				t.removeEventListener('pointermove', move)
+				t.removeEventListener('pointerup', up)
+				t.removeEventListener('pointercancel', up)
+				t.classList.remove('fsh-tile--drag')
+				t.style.transform = ''
+				settle(null)
+				apply()
+				save()
+			}
+			t.addEventListener('pointermove', move)
+			t.addEventListener('pointerup', up)
+			t.addEventListener('pointercancel', up)
+		}
+
+		return {
+			el,
+			hint,
+			setCards(list) {
+				order = list.map(([id]) => id)
+				list.forEach(([id, card], i) => {
+					tileFor(id, card)
+					if (!pos[id]) pos[id] = place(id, i)
+				})
+				settle(null)
+				el.replaceChildren(...order.map((id) => tiles.get(id)))
+				apply()
+			},
+			setEditing(on) {
+				editing = on
+				el.classList.toggle('fsh-board--edit', on)
+				hint.hidden = !on
+			},
+			reset() {
+				pos = {}
+				order.forEach((id, i) => { pos[id] = place(id, i) })
+				settle(null)
+				apply()
+				save()
+			},
+		}
 	}
 
 	/* ---------- misc ---------- */
@@ -706,14 +991,27 @@
 		document.body.classList.add('fs-home-active')
 
 		const now = new Date()
-		const side = h('div', { class: 'fsh-side-col' })
-		const moreGrid = h('div', { class: 'fsh-more', hidden: true })
-		const main = h('div', { class: 'fsh-main-col' }, recentWidget(), moreGrid)
-		const board = widgetBoard(side, moreGrid)
+		const grid = gridBoard()
+		const recent = recentWidget()
+		const board = widgetBoard(grid)
+		board.recent = recent
 		board.render()
+
+		// Arrange mode: move and resize the widgets
+		const arrange = h('button', { class: 'fsh-link', type: 'button' }, T('Arrange'))
+		const reset = h('button', { class: 'fsh-link', type: 'button', hidden: true }, T('Reset layout'))
+		arrange.addEventListener('click', () => {
+			const on = !grid.el.classList.contains('fsh-board--edit')
+			grid.setEditing(on)
+			arrange.textContent = on ? T('Done') : T('Arrange')
+			reset.hidden = !on
+		})
+		reset.addEventListener('click', () => grid.reset())
 
 		const customize = h('button', { class: 'fsh-link', type: 'button' }, T('Customize'))
 		customize.addEventListener('click', () => board.customize())
+		applyBackground()
+		matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyBackground)
 
 		const classic = h('button', { class: 'fsh-link', type: 'button' }, T('Classic dashboard'))
 		classic.addEventListener('click', () => { localStorage.setItem('fs-home', 'off'); location.reload() })
@@ -723,9 +1021,10 @@
 				h('div', {},
 					h('h1', {}, greeting()),
 					h('p', { class: 'fsh-date' }, now.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))),
-				h('div', { class: 'fsh-hero__tools' }, customize, classic)),
+				h('div', { class: 'fsh-hero__tools' }, reset, arrange, backgroundPicker(), customize, classic)),
 			h('div', { class: 'fsh-createbar-slot' }),
-			h('div', { class: 'fsh-grid' }, main, side))
+			grid.hint,
+			grid.el)
 
 		dash.parentElement.insertBefore(home, dash)
 
