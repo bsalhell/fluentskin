@@ -2628,7 +2628,7 @@
 				c.addEventListener('click', () => { filter = f; draw() })
 				return c
 			})
-			const x = h('button', { class: 'fsh-wgm__close', type: 'button', title: T('Close'), 'aria-label': T('Close') }, '×')
+			const x = h('button', { class: 'fsh-wgm__close', type: 'button', title: T('Close'), 'aria-label': T('Close') }, svg('M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.89a1 1 0 0 0 0-1.4Z', 16))
 			x.addEventListener('click', close)
 			modal = h('div', { class: 'fsh-wgm', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('Widgets') },
 				h('div', { class: 'fsh-wgm__panel' },
