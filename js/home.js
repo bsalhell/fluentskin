@@ -148,6 +148,7 @@
 		'All': 'Alle',
 		'Layout': 'Oppsett',
 		'Your layouts': 'Dine oppsett',
+		'Clock, weather, date and week on top, files, calendar, email, a note, to-dos and a quote': 'Klokke, vær, dato og uke øverst, filer, kalender, e-post, huskelapp, gjøremål og sitat',
 		'Name, e.g. Monday': 'Navn, f.eks. Mandag',
 		'My layout': 'Mitt oppsett',
 		'Layout "{name}" saved': 'Oppsettet «{name}» er lagret',
@@ -939,7 +940,7 @@
 					p.y = Math.round(p.y * 3.5); p.h = Math.round(p.h * 3.5)
 				}
 			}
-			// Someone who has never set up Home gets the Graphite background (and the Workday layout, below)
+			// Someone who has never set up Home gets the Graphite background (and the Standard layout, below)
 			if (!raw) return { items: {}, bg: { id: 'graphite' }, helpers: [], data: {}, wide: false, saved: [], fresh: true }
 			return { items: saved.items || {}, bg: saved.bg || null, helpers: saved.helpers || [], data: saved.data || {}, wide: !!saved.wide, saved: saved.saved || [] }
 		} catch (e) {
@@ -2434,6 +2435,15 @@
 	// [id, x, y, w, h]. App widgets that are not installed are skipped.
 	const PRESETS = [
 		{
+			id: 'standard', name: 'Standard', desc: 'Clock, weather, date and week on top, files, calendar, email, a note, to-dos and a quote',
+			tiles: [
+				['fs-digital', 0, 0, 6, 17], ['fs-miniweather', 6, 0, 6, 17], ['fs-week', 12, 0, 6, 17], ['fs-date', 18, 0, 6, 17],
+				['recent', 0, 17, 24, 97],
+				['fs-month', 24, 0, 12, 47], ['mail', 24, 47, 12, 67],
+				['fs-note', 36, 0, 12, 47], ['fs-todo', 36, 47, 12, 44], ['fs-quote', 36, 91, 12, 23],
+			],
+		},
+		{
 			id: 'workday', name: 'Workday', desc: 'Files, today at a glance, to-dos, a note, email and a quote',
 			tiles: [
 				['recent', 0, 0, 21, 110],
@@ -2569,7 +2579,7 @@
 		tidy.addEventListener('click', (e) => { e.stopPropagation(); close(); grid.tidy() })
 		const reset = h('button', { class: 'fsh-preset__action', type: 'button' }, svg(ICON.left, 16), T('Reset layout'))
 		// Reset = back to the default layout, Workday
-		reset.addEventListener('click', (e) => { e.stopPropagation(); close(); board.applyPreset(PRESETS.find((p) => p.id === 'workday').tiles) })
+		reset.addEventListener('click', (e) => { e.stopPropagation(); close(); board.applyPreset(PRESETS.find((p) => p.id === 'standard').tiles) })
 		btn.addEventListener('click', (e) => { e.stopPropagation(); if (pop.hidden) draw(); pop.hidden = !pop.hidden })
 		pop.addEventListener('click', (e) => e.stopPropagation())
 		document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close() })
@@ -3093,10 +3103,10 @@
 		grid.el.fsBoard = board
 		board.recent = recent
 		const rendered = board.render()
-		// First visit: start from the Workday layout (once the list of app widgets is known)
+		// First visit: start from the Standard layout (once the list of app widgets is known)
 		if (PREFS.fresh) {
 			delete PREFS.fresh
-			rendered.then(() => board.applyPreset(PRESETS.find((p) => p.id === 'workday').tiles))
+			rendered.then(() => board.applyPreset(PRESETS.find((p) => p.id === 'standard').tiles))
 		}
 
 		// Arrange mode: move and resize the widgets
