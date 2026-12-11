@@ -67,7 +67,7 @@
 		'Arrange': 'Ordne',
 		'Reset layout': 'Tilbakestill oppsett',
 		'Drag a title to move, drag the corner to resize': 'Dra i tittelen for å flytte, dra i hjørnet for å endre størrelse',
-		'Drag to move · corner to resize · arrows swap with a neighbour · × removes': 'Dra for å flytte · hjørnet endrer størrelse · pilene bytter plass med naboen · × fjerner',
+		'Drag to move · corner to resize · arrows slide up to a neighbour, then past it · × removes': 'Dra for å flytte · hjørnet endrer størrelse · pilene skyver inntil naboen, og så forbi · × fjerner',
 		'Resize': 'Endre størrelse',
 		'Background': 'Bakgrunn',
 		'None': 'Ingen',
@@ -2640,7 +2640,7 @@
 
 	function gridBoard() {
 		const el = h('div', { class: 'fsh-board' })
-		const hint = h('div', { class: 'fsh-board__hint', hidden: true }, T('Drag to move · corner to resize · arrows swap with a neighbour · × removes'))
+		const hint = h('div', { class: 'fsh-board__hint', hidden: true }, T('Drag to move · corner to resize · arrows slide up to a neighbour, then past it · × removes'))
 		const tiles = new Map() // id -> tile element
 		let order = [] // ids currently shown
 		let pos = PREFS.items // id -> { x, y, w, h }
@@ -2739,7 +2739,8 @@
 					if (e.key === 'Delete' || e.key === 'Backspace') { if (id !== 'recent' && api.onRemove) api.onRemove(id); return }
 					if (!d) return
 					e.preventDefault()
-					if (e.shiftKey) return jump(id, d[0], d[1])
+					if (!e.shiftKey) return jump(id, d[0], d[1])
+					// Shift + arrow: fine nudge, one cell at a time
 					const p = pos[id]
 					p.x = Math.max(0, Math.min(COLS - p.w, p.x + d[0]))
 					p.y = Math.max(0, p.y + d[1] * 2)
@@ -2770,8 +2771,8 @@
 			return t
 		}
 
-		// Arrows: swap places with the nearest neighbour in that direction,
-		// or go to the edge if there is none. Sizes never change.
+		// Arrows: slide to the nearest neighbour in that direction, hop over it on
+		// the next press, or go to the edge if there is none. Sizes never change.
 		function neighbour(id, dx, dy) {
 			const p = pos[id]
 			const others = order.filter((o) => o !== id && pos[o])
@@ -2805,7 +2806,16 @@
 				else if (dy < 0) p.y = 0
 				else return
 			} else {
-				swapAlong(p, pos[nid], dx ? 'x' : 'y')
+				// first press: slide up against the neighbour (edge to edge);
+				// next press: hop over it
+				const n = pos[nid]
+				const gap = dx < 0 ? p.x - (n.x + n.w) : dx > 0 ? n.x - (p.x + p.w) : dy < 0 ? p.y - (n.y + n.h) : n.y - (p.y + p.h)
+				if (gap > 0) {
+					if (dx) p.x += dx * gap
+					else p.y += dy * gap
+				} else {
+					swapAlong(p, n, dx ? 'x' : 'y')
+				}
 			}
 			settle(id)
 			apply()
