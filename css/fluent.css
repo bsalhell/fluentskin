@@ -1195,3 +1195,147 @@ body[data-themes*="dark"]:has(.app-spreed) {
 .app-deck .card.current-card {
 	outline: 2px solid var(--fs-brand) !important;
 }
+
+/* ------------------------------------------------------------------ */
+/* 11. New-look refinements (mix): blue bar stays, but rounder cards,  */
+/*     pill search, gradient "New" buttons, sheet-on-frame layout       */
+/* ------------------------------------------------------------------ */
+:root, body[data-themes], body[data-theme-default], body[data-theme-light] {
+	--fs-gradient: linear-gradient(129deg, #0f6cbd 20%, #3c45ab 72%);
+	--fs-card-stroke: #ebebeb;
+	--fs-shadow-soft: 0 1.5px 6px rgba(0, 0, 0, .18);
+	--fs-shadow-pop: 0 6px 24px rgba(0, 0, 0, .2);
+	--fs-radius-card: 12px;
+	--fs-radius-item: 8px;
+}
+body[data-themes*="dark"] { --fs-card-stroke: #3d3d3d; --fs-gradient: linear-gradient(129deg, #115ea3 20%, #3c45ab 72%); }
+@media (prefers-color-scheme: dark) {
+	body[data-theme-default] { --fs-card-stroke: #3d3d3d; --fs-gradient: linear-gradient(129deg, #115ea3 20%, #3c45ab 72%); }
+}
+
+/* Pill search in the blue bar */
+#header .unified-search-input__field,
+#header .unified-search-input__button {
+	border-radius: 16px !important;
+	padding-inline: 12px !important;
+}
+
+/* Sheet on a frame: grey frame (navigation side), white content sheet with a rounded corner */
+#content-vue,
+#content {
+	background: var(--fs-bg-3) !important;
+}
+#app-navigation-vue,
+#app-navigation,
+.app-navigation {
+	background: var(--fs-bg-3) !important;
+	border-right: 0 !important;
+}
+#content-vue:has(#app-navigation-vue:not(.app-navigation--close)) #app-content-vue,
+#content:has(#app-navigation:not(.hidden)) #app-content {
+	border-top-left-radius: var(--fs-radius-card) !important;
+	box-shadow: -1px -1px 0 var(--fs-card-stroke) !important;
+	margin-top: 8px !important;
+	height: calc(100% - 8px) !important;
+}
+
+/* Navigation items: rounder, selected = light fill + blue bar + blue icon */
+.app-navigation-entry {
+	border-radius: var(--fs-radius-item) !important;
+	min-height: 36px;
+}
+.app-navigation-entry.active,
+.app-navigation-entry-wrapper.active > .app-navigation-entry,
+#app-navigation-vue .app-navigation-entry.active {
+	background-color: var(--fs-bg) !important;
+	box-shadow: 0 0 0 1px var(--fs-card-stroke) !important;
+}
+.app-navigation-entry.active .app-navigation-entry-icon,
+.app-navigation-entry.active .app-navigation-entry-icon * {
+	color: var(--fs-brand) !important;
+	fill: var(--fs-brand) !important;
+}
+
+/* "New" buttons: gradient pill (Files New, Mail New message, Calendar New event, nav primary) */
+.upload-picker .button-vue--vue-primary,
+.upload-picker__new .button-vue--vue-primary,
+#app-navigation-vue .app-navigation-new .button-vue--vue-primary,
+#app-navigation-vue .new-event,
+#app-navigation-vue .button-vue--vue-primary:first-of-type,
+.app-mail button[button-id="mail_new_message"] {
+	background: var(--fs-gradient) !important;
+	border: 0 !important;
+	border-radius: 18px !important;
+	color: #fff !important;
+	font-weight: 600 !important;
+}
+.upload-picker .button-vue--vue-primary:hover,
+#app-navigation-vue .button-vue--vue-primary:hover,
+.app-mail button[button-id="mail_new_message"]:hover {
+	filter: brightness(1.08);
+}
+
+/* Other buttons: a touch rounder */
+.button-vue { border-radius: 6px !important; }
+
+/* Popovers, menus, modals: softer, wider shadows and rounder corners */
+.v-popper__inner,
+.popover__inner,
+.action-item__menu,
+.popovermenu,
+.header-menu__content {
+	border-radius: var(--fs-radius-item) !important;
+	box-shadow: var(--fs-shadow-pop) !important;
+}
+.app-menu__popover { border-radius: 16px !important; }
+.v-popper__popper:has(.app-menu__popover) .v-popper__inner { border-radius: 16px !important; }
+.app-menu__popover .app-item { border-radius: var(--fs-radius-card) !important; }
+.modal-container { border-radius: var(--fs-radius-card) !important; box-shadow: var(--fs-shadow-pop) !important; }
+
+/* Dashboard panels: hairline cards instead of shadows */
+#app-dashboard .panel {
+	border-radius: var(--fs-radius-card) !important;
+	border: 1px solid var(--fs-card-stroke) !important;
+	box-shadow: none !important;
+}
+#app-dashboard .panel:hover { box-shadow: var(--fs-shadow-soft) !important; }
+
+/* Calendar: past days faintly grey, today outlined (no fill), 22px circle */
+body #content-vue .fc td.fc-daygrid-day.fc-day-past { background-color: var(--fs-bg-2) !important; }
+body #content-vue .fc td.fc-daygrid-day.fc-day-past .fc-daygrid-day-number { color: var(--fs-fg-3) !important; }
+body #content-vue .fc .fc-day-today {
+	background: var(--fs-bg) !important;
+	box-shadow: inset 0 0 0 1px var(--fs-brand) !important;
+}
+.fc .fc-day-today .fc-daygrid-day-number {
+	min-width: 22px !important;
+	height: 22px;
+	line-height: 22px;
+	padding: 0 !important;
+	margin: 4px;
+	font-weight: 600;
+	border-radius: 50% !important;
+	text-align: center;
+}
+
+/* Mail: selected message is outlined, not filled */
+.app-mail .envelope.list-item__wrapper--active .list-item,
+.app-mail .envelope.list-item__wrapper--active .list-item:hover {
+	background: var(--fs-bg) !important;
+	box-shadow: inset 0 0 0 1px var(--fs-brand) !important;
+}
+.app-mail .envelope--expanded { border-radius: var(--fs-radius-card) !important; box-shadow: none !important; border: 1px solid var(--fs-card-stroke) !important; }
+
+/* Talk: Teams-style bubble corners, rounder list items */
+.app-spreed .wrapper.incoming .message-body,
+.app-spreed .wrapper.outgoing .message-body { border-radius: 6px !important; }
+.app-spreed .wrapper.outgoing .message-body { border-bottom-right-radius: 0 !important; }
+.app-spreed #app-navigation-vue .list-item { border-radius: var(--fs-radius-item) !important; }
+.app-spreed .new-message-form__input { border-radius: var(--fs-radius-item) !important; }
+
+/* Deck: rounder cards with hairline */
+.app-deck .card { border-radius: 10px !important; border: 1px solid var(--fs-card-stroke) !important; box-shadow: none !important; }
+.app-deck .card:hover { box-shadow: var(--fs-shadow-soft) !important; }
+
+/* Login card */
+body#body-login .guest-box { border-radius: var(--fs-radius-card) !important; }

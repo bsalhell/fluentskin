@@ -78,7 +78,7 @@ body.fs-home-active #app-dashboard {
 	height: auto !important;
 	background: var(--fsh-bg) !important;
 	border: 1px solid var(--fsh-stroke) !important;
-	border-radius: 8px !important;
+	border-radius: 12px !important;
 	box-shadow: none !important;
 	color: var(--fsh-fg) !important;
 	font-weight: 600;
@@ -93,7 +93,7 @@ body.fs-home-active #app-dashboard {
 .fsh-create__tile {
 	width: 36px;
 	height: 36px;
-	border-radius: 6px;
+	border-radius: 8px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -131,8 +131,9 @@ body.fs-home-active #app-dashboard {
 /* Cards */
 .fsh-card {
 	background: var(--fsh-bg);
-	border-radius: 8px;
-	box-shadow: var(--fsh-shadow);
+	border-radius: 12px;
+	border: 1px solid var(--fs-card-stroke, #ebebeb);
+	box-shadow: none;
 	overflow: hidden;
 }
 .fsh-card__head {
@@ -177,7 +178,7 @@ body.fs-home-active #app-dashboard {
 	min-height: 0 !important;
 	height: 28px !important;
 	padding: 0 12px !important;
-	border-radius: 14px !important;
+	border-radius: 9999px !important;
 	border: 1px solid var(--fsh-stroke) !important;
 	background: var(--fsh-bg) !important;
 	color: var(--fsh-fg-2) !important;
@@ -336,3 +337,4 @@ body.fs-home-active #app-dashboard {
 	box-shadow: var(--fsh-shadow-8);
 	z-index: 10000;
 }
+input.fsh-filter-input, .fsh input[type="search"].fsh-filter-input { border-radius: 9999px !important; padding-inline: 12px !important; }
