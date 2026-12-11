@@ -2621,6 +2621,7 @@
 		}
 
 		function open() {
+			if (modal) return // already open: never stack a second one
 			const search = h('input', { type: 'search', class: 'fsh-wgm__search', placeholder: T('Search widgets'), 'aria-label': T('Search widgets') })
 			search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); draw() })
 			const chips = [['all', 'All'], ['small', 'Small widgets'], ['apps', 'From your apps'], ['on', 'Added']].map(([f, label]) => {
