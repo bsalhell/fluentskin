@@ -1333,6 +1333,13 @@ body[data-themes*="dark"] { --fs-card-stroke: #3d3d3d; --fs-gradient: linear-gra
 	letter-spacing: .1px;
 }
 
+/* Full-width pills (Mail side panel) centre their content: keep padding even */
+:is(.upload-picker .button-vue--vue-primary,
+	#app-navigation-vue .button-vue--vue-primary:first-of-type,
+	.app-mail button[button-id="mail_new_message"]).button-vue--wide:not(.no-message-selected__action *) {
+	padding-inline: 14px !important;
+}
+
 /* Other buttons: a touch rounder */
 .button-vue { border-radius: 6px !important; }
 
