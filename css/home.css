@@ -1063,8 +1063,10 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 /* big quote mark behind the text, on the right */
 .fsh-quote__mark { position: absolute; right: -2%; top: 50%; transform: translateY(-50%); fill: #8e5cd9; opacity: .08; pointer-events: none; }
 .fsh-quote__mark svg { width: min(70cqh, 45cqw); height: min(70cqh, 45cqw); }
-.fsh-quote__top { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 2px; }
-.fsh-quote__top .fsh-iconbtn { opacity: .6; transition: opacity .15s; }
+.fsh-quote__top { position: absolute; bottom: 6px; right: 6px; z-index: 1; display: flex; gap: 0; }
+.fsh-quote__top .fsh-iconbtn { width: 24px !important; height: 24px !important; min-width: 24px !important; min-height: 24px !important; padding: 0 !important; border-radius: 6px !important; display: inline-flex !important; align-items: center; justify-content: center; }
+.fsh-quote__top .fsh-iconbtn svg { width: 14px; height: 14px; flex: none; fill: var(--fsh-fg-2); }
+.fsh-quote__top .fsh-iconbtn { opacity: .8; transition: opacity .15s; }
 .fsh-quote:hover .fsh-quote__top .fsh-iconbtn, .fsh-quote:focus-within .fsh-quote__top .fsh-iconbtn { opacity: 1; }
 .fsh-quote__body { position: relative; flex: 1; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 0; text-align: center; transition: opacity .18s, transform .18s; }
 .fsh-quote--out .fsh-quote__body { opacity: 0; transform: translateY(4px); }
