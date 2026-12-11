@@ -2211,8 +2211,8 @@
 			card.classList.add('fsh-quote--out')
 			setTimeout(() => { put(); card.classList.remove('fsh-quote--out') }, 180)
 		}
-		// A step that walks through every quote before repeating, in a mixed-up order
-		const today = () => { shownDay = dayNo(); return (shownDay * 7919) % Math.max(1, list.length) }
+		// A random quote each time the page opens, and a new one every 6 hours
+		const today = () => { shownDay = dayNo(); return Math.floor(Math.random() * Math.max(1, list.length)) }
 		const next = toolBtn(ICON.shuffle, T('Another quote'), () => show(Math.floor(Math.random() * list.length), true))
 		const copy = toolBtn(ICON.copy, T('Copy'), async () => {
 			try { await navigator.clipboard.writeText(`«${list[idx][0]}» — ${list[idx][1]}`); toast(T('Copied')) } catch (e) { /* ignore */ }
@@ -2418,7 +2418,7 @@
 				['recent', 0, 0, 21, 110],
 				['fs-date', 21, 0, 4, 16], ['fs-week', 25, 0, 4, 16], ['fs-analog', 29, 0, 4, 16],
 				['fs-month', 21, 16, 12, 40], ['fs-todo', 21, 56, 12, 54],
-				['fs-note', 33, 0, 15, 36], ['mail', 33, 36, 15, 43], ['fs-quote', 33, 92, 13, 20],
+				['fs-note', 33, 0, 15, 36], ['mail', 33, 36, 15, 50], ['fs-quote', 33, 86, 15, 24],
 			],
 		},
 		{
