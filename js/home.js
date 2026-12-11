@@ -10,7 +10,9 @@
 	'use strict'
 
 	if (!/\/apps\/dashboard\/?$/.test(location.pathname)) return
-	if (localStorage.getItem('fs-home') === 'off') return addClassicToggle()
+	// Classic dashboard chosen: only add the way back (set up at the end of the file,
+	// once the translation and DOM helpers below exist)
+	const CLASSIC = localStorage.getItem('fs-home') === 'off'
 
 	const OCS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }
 	const token = () => (window.OC && OC.requestToken) || document.head.dataset.requesttoken || ''
@@ -3112,6 +3114,7 @@
 		})
 	}
 
-	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount)
+	if (CLASSIC) addClassicToggle()
+	else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount)
 	else mount()
 })()

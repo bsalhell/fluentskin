@@ -1248,3 +1248,13 @@ body[data-themes*="dark"] #fs-home { --fs-gradient: linear-gradient(135deg, #62a
 .fsh-calc__k { background: color-mix(in srgb, var(--fsh-fg) 6%, var(--fsh-bg)) !important; }
 .fsh-calc__k.fsh-calc__k--op { background: #ff9f0a !important; color: #fff !important; }
 .fsh-board--edit .fsh-quote { cursor: grab; }
+
+/* Classic dashboard: the way back to the new Home */
+#app-dashboard .footer:has(.fsh-switch) { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+button.fsh-switch {
+	height: 34px !important; min-height: 0 !important; margin: 0 !important; padding: 0 16px !important;
+	border: 0 !important; border-radius: 17px !important;
+	background: var(--color-primary-element, #0f6cbd) !important; color: var(--color-primary-element-text, #fff) !important;
+	font-weight: 600 !important; cursor: pointer;
+}
+button.fsh-switch:hover { filter: brightness(1.08); }
