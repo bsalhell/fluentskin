@@ -1,7 +1,9 @@
 /*
  * Fluent Skin — Home page.
  * Replaces the Dashboard view with an office-style Home: greeting, create bar,
- * recent files table and a column of widgets (Calendar, Mail, Talk, Deck).
+ * recent files table and every dashboard widget the user picked. The widget
+ * choice and order are Nextcloud's own dashboard layout (stored on the server),
+ * edited with Nextcloud's own "Customize" dialog.
  * Uses only Nextcloud's own APIs (WebDAV, OCS). No build step.
  */
 (function () {
@@ -30,6 +32,7 @@
 		'Name': ['calendar'], 'Location': ['calendar'], 'Modified': ['circles'], 'Size': ['circles'],
 		'Open {name}': ['circles', 'Open %s'], 'Unread': ['spreed'], 'Important': ['tasks'], 'You': ['spreed'],
 		'Upcoming': ['calendar', 'Upcoming events'], 'Nothing scheduled. Enjoy the free time.': ['calendar', 'No events'],
+		'Customize': ['dashboard'],
 		'Mail': ['core', 'Email'], 'Chats': ['spreed', 'Chat'], 'No conversations yet.': ['spreed', 'No conversations found'],
 	}
 	const NB = {
@@ -59,6 +62,7 @@
 		'No cards due. You are all caught up.': 'Ingen kort forfaller. Du er à jour.',
 		'Switch to the new Home': 'Bytt til den nye Hjem-siden',
 		'Classic dashboard': 'Klassisk oversikt',
+		'Nothing here yet.': 'Ingenting her ennå.',
 	}
 	const isNo = /^(nb|nn|no)\b/i.test(lang)
 	const fill = (str, vars) => {
@@ -116,6 +120,7 @@
 		open: 'M14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7ZM19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7Z',
 		refresh: 'M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z',
 		folder: 'M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2Z',
+		plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z',
 	}
 
 	/* ---------- formatting ---------- */
@@ -387,7 +392,12 @@
 	}
 
 	/* ---------- side widgets ---------- */
-	function listCard({ title, icon, href, tabs, load, emptyText }) {
+	// A widget's icon: its image, or Nextcloud's icon class when it has no image
+	const widgetIcon = (w) => w.icon_url
+		? h('img', { class: 'fsh-card__img', src: w.icon_url, alt: '' })
+		: h('span', { class: 'fsh-card__img fsh-card__cls ' + (w.icon_class || 'icon-category-dashboard') })
+
+	function listCard({ title, icon, iconEl, href, extra, tabs, load, emptyText, every = 0 }) {
 		title = T(title)
 		emptyText = T(emptyText)
 		const body = h('ul', { class: 'fsh-list' })
@@ -396,8 +406,10 @@
 		let current = tabs ? tabs[0][0] : null
 		const card = h('section', { class: 'fsh-card fsh-side' },
 			h('header', { class: 'fsh-card__head' },
-				h('h2', {}, h('span', { class: 'fsh-card__icon' }, svg(icon, 18)), title),
+				h('h2', {}, h('span', { class: 'fsh-card__icon' },
+					iconEl || svg(icon, 18)), title),
 				h('div', { class: 'fsh-card__tools' },
+					extra || null,
 					href ? h('a', { class: 'fsh-iconbtn', href, title: T('Open {name}', { name: title }), 'aria-label': T('Open {name}', { name: title }) }, svg(ICON.open, 16)) : null)),
 			tabBar, body, empty, skeleton(3))
 
@@ -427,6 +439,7 @@
 		}
 		refresh()
 		card.refresh = refresh
+		card.every = every
 		return card
 	}
 
@@ -450,6 +463,7 @@
 			icon: ICON.calendar,
 			href: `${root}/index.php/apps/calendar`,
 			emptyText: 'Nothing scheduled. Enjoy the free time.',
+			every: 600,
 			load: async () => {
 				const d = await widgetItems(['calendar'], 2, 6)
 				return widgetToItems(d, 'calendar').map((e) => item({
@@ -459,13 +473,16 @@
 		})
 	}
 
-	function mailCard() {
+	function mailCard(first = 'mail-unread') {
+		const tabs = [['mail-unread', 'Unread'], ['mail', 'Important']]
+		if (first === 'mail') tabs.reverse()
 		return listCard({
 			title: 'Mail',
 			icon: ICON.mail,
 			href: `${root}/index.php/apps/mail`,
-			tabs: [['mail-unread', 'Unread'], ['mail', 'Important']],
+			tabs,
 			emptyText: 'Inbox zero. Nicely done.',
+			every: 60,
 			load: async (which) => {
 				const d = await widgetItems([which], 2, 6)
 				return widgetToItems(d, which).map((m) => item({
@@ -492,6 +509,7 @@
 			href: `${root}/index.php/apps/spreed`,
 			tabs: [['recent', 'Recent'], ['unread', 'Unread']],
 			emptyText: 'No conversations yet.',
+			every: 30,
 			load: async (which) => {
 				let rooms = await ocs('/ocs/v2.php/apps/spreed/api/v4/room?noStatusUpdate=1')
 				rooms = rooms.filter((r) => r.type !== 6 || r.unreadMessages) // hide "Note to self" unless unread
@@ -516,6 +534,7 @@
 			icon: ICON.deck,
 			href: `${root}/index.php/apps/deck`,
 			emptyText: 'No cards due. You are all caught up.',
+			every: 300,
 			load: async () => {
 				const d = await widgetItems(['deck'], 1, 6)
 				return widgetToItems(d, 'deck').map((c) => item({
@@ -523,6 +542,137 @@
 				}))
 			},
 		})
+	}
+
+	/* ---------- every other widget (synced with the dashboard layout) ---------- */
+	// Any widget with an item API: drawn in Home's own style
+	function apiCard(w) {
+		const v = (w.item_api_versions || []).includes(2) ? 2 : 1
+		const more = (w.buttons || []).find((b) => b.type === 'more')
+		const add = (w.buttons || []).find((b) => b.type === 'new')
+		let card = null
+		const card0 = listCard({
+			title: w.title,
+			iconEl: widgetIcon(w),
+			href: (more && more.link) || w.widget_url,
+			extra: add ? h('a', { class: 'fsh-iconbtn', href: add.link, title: add.text, 'aria-label': add.text }, svg(ICON.plus, 16)) : null,
+			emptyText: 'Nothing here yet.',
+			every: w.reload_interval > 0 ? Math.max(30, w.reload_interval) : 0,
+			load: async () => {
+				const d = await widgetItems([w.id], v, 7)
+				// Nextcloud's own "nothing here" text for this widget
+				const msg = d[w.id] && d[w.id].emptyContentMessage
+				if (msg && card) card.querySelector('.fsh-empty').textContent = msg
+				return widgetToItems(d, w.id).map((it) => item({
+					href: it.link, img: it.iconUrl, round: !!w.item_icons_round, title: it.title, sub: it.subtitle,
+				}))
+			},
+		})
+		card = card0
+		return card
+	}
+
+	// Widgets Nextcloud draws itself (Teams, Tasks, On this day…): borrow the
+	// live widget from the hidden classic dashboard, which renders the same layout
+	function borrowedCard(w) {
+		const more = (w.buttons || []).find((b) => b.type === 'more')
+		const body = h('div', { class: 'fsh-borrowed' })
+		const card = h('section', { class: 'fsh-card fsh-side', 'data-widget': w.id },
+			h('header', { class: 'fsh-card__head' },
+				h('h2', {}, h('span', { class: 'fsh-card__icon' }, widgetIcon(w)), w.title),
+				h('div', { class: 'fsh-card__tools' },
+					h('a', { class: 'fsh-iconbtn', href: (more && more.link) || w.widget_url || '#', title: T('Open {name}', { name: w.title }) }, svg(ICON.open, 16)))),
+			body, skeleton(3))
+		const grab = () => {
+			const panel = [...document.querySelectorAll('#app-dashboard .panel')]
+				.find((p) => (p.querySelector('.panel--header h2, .panel--header')?.textContent || '').trim() === w.title)
+			const content = panel && panel.querySelector('.panel--content')
+			if (!content || !content.firstElementChild) return false
+			while (content.firstChild) body.appendChild(content.firstChild)
+			card.querySelector('.fsh-skeleton')?.remove()
+			return true
+		}
+		let tries = 0
+		const poll = () => { if (!grab() && ++tries < 60) setTimeout(poll, 250) }
+		poll()
+		return card
+	}
+
+	const HANDMADE = {
+		calendar: () => calendarCard(),
+		spreed: () => talkCard(),
+		mail: () => mailCard('mail'),
+		'mail-unread': () => mailCard('mail-unread'),
+		deck: () => deckCard(),
+	}
+	// "Recommended files" repeats Home's own Recent list
+	const SKIP = new Set(['recommendations'])
+
+	function widgetBoard(sideCol, moreGrid) {
+		const cards = new Map()
+		let widgets = {}
+
+		async function load() {
+			try {
+				const [ws, lay] = await Promise.all([
+					ocs('/ocs/v2.php/apps/dashboard/api/v1/widgets'),
+					ocs('/ocs/v2.php/apps/dashboard/api/v3/layout'),
+				])
+				widgets = ws
+				return lay.layout || []
+			} catch (e) {
+				return ['calendar', 'spreed', 'mail', 'deck']
+			}
+		}
+
+		async function render() {
+			const layout = await load()
+			const ids = []
+			for (const id of layout) {
+				if (SKIP.has(id) || !(widgets[id] || HANDMADE[id])) continue
+				// One Mail card covers both mail widgets
+				if ((id === 'mail' || id === 'mail-unread') && ids.some((x) => x === 'mail' || x === 'mail-unread')) continue
+				ids.push(id)
+			}
+			for (const [id, card] of cards) {
+				if (!ids.includes(id)) { clearInterval(card.timer); cards.delete(id) }
+			}
+			const list = ids.map((id) => {
+				if (!cards.has(id)) {
+					const w = widgets[id]
+					const card = HANDMADE[id] ? HANDMADE[id]()
+						: (w.item_api_versions || []).length ? apiCard(w)
+						: borrowedCard(w)
+					if (card.every) {
+						card.timer = setInterval(() => {
+							if (document.visibilityState === 'visible') card.refresh()
+						}, card.every * 1000)
+					}
+					cards.set(id, card)
+				}
+				return cards.get(id)
+			})
+			sideCol.replaceChildren(...list.slice(0, 4))
+			moreGrid.replaceChildren(...list.slice(4))
+			moreGrid.hidden = list.length <= 4
+		}
+
+		// "Customize": Nextcloud's own dialog, so the choice is saved on the server
+		function customize() {
+			// The dashboard's own button sits in its footer (widgets have buttons too)
+			const btn = document.querySelector('#app-dashboard .footer > .button-vue, #app-dashboard .footer .button-vue')
+			if (!btn) return
+			btn.click()
+			const seen = { open: false }
+			const obs = new MutationObserver(() => {
+				const open = !!document.querySelector('.modal-mask')
+				if (open) seen.open = true
+				else if (seen.open) { obs.disconnect(); setTimeout(render, 700) }
+			})
+			obs.observe(document.body, { childList: true, subtree: false })
+		}
+
+		return { render, customize, refreshAll: () => cards.forEach((c) => c.refresh && c.refresh()) }
 	}
 
 	/* ---------- misc ---------- */
@@ -556,8 +706,14 @@
 		document.body.classList.add('fs-home-active')
 
 		const now = new Date()
-		const side = h('div', { class: 'fsh-side-col' }, calendarCard(), talkCard(), mailCard(), deckCard())
-		const main = h('div', { class: 'fsh-main-col' }, recentWidget())
+		const side = h('div', { class: 'fsh-side-col' })
+		const moreGrid = h('div', { class: 'fsh-more', hidden: true })
+		const main = h('div', { class: 'fsh-main-col' }, recentWidget(), moreGrid)
+		const board = widgetBoard(side, moreGrid)
+		board.render()
+
+		const customize = h('button', { class: 'fsh-link', type: 'button' }, T('Customize'))
+		customize.addEventListener('click', () => board.customize())
 
 		const classic = h('button', { class: 'fsh-link', type: 'button' }, T('Classic dashboard'))
 		classic.addEventListener('click', () => { localStorage.setItem('fs-home', 'off'); location.reload() })
@@ -567,7 +723,7 @@
 				h('div', {},
 					h('h1', {}, greeting()),
 					h('p', { class: 'fsh-date' }, now.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))),
-				classic),
+				h('div', { class: 'fsh-hero__tools' }, customize, classic)),
 			h('div', { class: 'fsh-createbar-slot' }),
 			h('div', { class: 'fsh-grid' }, main, side))
 
@@ -583,7 +739,7 @@
 
 		// Refresh side widgets when coming back to the tab
 		document.addEventListener('visibilitychange', () => {
-			if (document.visibilityState === 'visible') side.querySelectorAll('.fsh-card').forEach((c) => c.refresh && c.refresh())
+			if (document.visibilityState === 'visible') board.refreshAll()
 		})
 	}
 

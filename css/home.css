@@ -338,3 +338,21 @@ body.fs-home-active #app-dashboard {
 	z-index: 10000;
 }
 input.fsh-filter-input, .fsh input[type="search"].fsh-filter-input { border-radius: 9999px !important; padding-inline: 12px !important; }
+
+/* More widgets (synced with the dashboard layout) */
+.fsh-main-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.fsh-more {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 20px;
+	align-items: start;
+}
+.fsh-more[hidden] { display: none; }
+.fsh-hero__tools { display: flex; gap: 16px; align-items: center; }
+.fsh-card__img { width: 18px; height: 18px; display: block; }
+body[data-themes*="dark"] .fsh-card__img { filter: invert(1); }
+@media (prefers-color-scheme: dark) { body[data-theme-default] .fsh-card__img { filter: invert(1); } }
+/* Widgets Nextcloud draws itself */
+.fsh-borrowed { padding: 0 8px 8px; max-height: 420px; overflow: auto; }
+.fsh-borrowed:empty { display: none; }
+.fsh-card__cls { background-size: 18px; background-position: center; background-repeat: no-repeat; min-width: 18px; }
