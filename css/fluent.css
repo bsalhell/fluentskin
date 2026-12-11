@@ -1452,3 +1452,28 @@ h1, h2, h3,
 :where(.button-vue:not(#header .button-vue, .files-list__column-sort-button)) .button-vue__text {
 	padding-inline: 0 !important;
 }
+
+/* ------------------------------------------------------------------ */
+/* 14. Search shortcut hint (⌘ K): inset from the pill's round end     */
+/* ------------------------------------------------------------------ */
+#header .unified-search-input__shortcut {
+	right: 10px !important;
+	gap: 3px !important;
+	align-items: center;
+}
+#header .unified-search-input__shortcut kbd {
+	min-width: 20px;
+	height: 20px !important;
+	box-sizing: border-box;
+	padding: 0 5px !important;
+	margin: 0 !important;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font: 500 11px/1 var(--fs-font) !important;
+	border-radius: 5px !important;
+	border: 1px solid var(--fs-stroke) !important;
+	border-bottom-width: 2px !important;
+	background: var(--fs-bg-2) !important;
+	color: var(--fs-fg-3) !important;
+}
