@@ -2136,8 +2136,27 @@
 			sub.textContent = n.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, (ch) => ch.toUpperCase())
 		}
 		const card = bareCard('digital', h('div', { class: 'fsh-bare__stack' }, time, sub))
+		// Size the time to the card: as large as fits both ways, seconds only when
+		// there is room, and the date scaled with it
+		let lastKey = ''
+		const fit = () => {
+			const cw = card.clientWidth, ch = card.clientHeight
+			if (!cw || !ch) return
+			const withSec = cw >= 150 && ch >= 70
+			const key = `${cw}x${ch}:${withSec}:${time.firstChild?.textContent?.length || 0}`
+			if (key === lastKey) return
+			lastKey = key
+			sec.hidden = !withSec
+			time.style.fontSize = '100px'
+			const w = time.scrollWidth || 1
+			const size = Math.max(14, Math.min(200, (cw * 0.84 * 100) / w, (ch * 0.78) / 1.3))
+			time.style.fontSize = size.toFixed(1) + 'px'
+			sub.style.fontSize = Math.max(10, Math.min(26, size * 0.24)).toFixed(1) + 'px'
+			sub.hidden = ch < 54
+		}
 		tick()
-		card.timer = setInterval(tick, 1000)
+		new ResizeObserver(() => requestAnimationFrame(fit)).observe(card)
+		card.timer = setInterval(() => { tick(); fit() }, 1000)
 		return card
 	}
 

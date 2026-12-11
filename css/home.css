@@ -743,9 +743,12 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-analog__n { font-size: 8px; font-weight: 600; fill: var(--fsh-fg-2); text-anchor: middle; }
 @container (max-width: 110px) { .fsh-analog__n { display: none; } }
 
-.fsh-digital__t { font-size: clamp(14px, min(48cqh, 26cqw), 180px); }
-.fsh-digital__s { font-size: .38em; color: var(--fsh-fg-3); margin-left: .12em; font-weight: 500; }
-@container (max-width: 140px) { .fsh-digital__s { display: none; } .fsh-digital__t { font-size: clamp(14px, min(48cqh, 36cqw), 180px); } }
+.fsh-bare--digital .fsh-bare__stack { padding: 0; width: 100%; height: 100%; gap: .1em; }
+.fsh-digital__t { line-height: 1; white-space: nowrap; display: flex; align-items: flex-start; justify-content: center; }
+.fsh-digital__s { font-size: .34em; line-height: 1; color: var(--fsh-fg-3); margin: .14em 0 0 .1em; font-weight: 600; letter-spacing: 0; }
+.fsh-digital__s[hidden] { display: none; }
+.fsh-bare--digital .fsh-small { line-height: 1.2; }
+.fsh-bare--digital .fsh-small[hidden] { display: none; }
 
 .fsh-bare--date .fsh-bare__stack { padding: 0; width: 100%; height: 100%; justify-content: flex-start; }
 .fsh-date__wd { width: 100%; padding: 5% 0 4%; background: #ff3b30; color: #fff; font-weight: 600; text-transform: capitalize; font-size: clamp(9px, min(12cqh, 10cqw), 24px); }
