@@ -367,17 +367,20 @@ body.fs-home-active #app-content-vue {
 }
 
 /* ------------------------------------------------------------------ */
-/* Free grid: 24 columns × 16px rows; tiles are moved and resized      */
+/* Free grid: 48 columns × 8px rows, no gaps; tiles carry the spacing  */
 /* ------------------------------------------------------------------ */
 .fsh-board {
 	display: grid;
-	grid-template-columns: repeat(24, minmax(0, 1fr));
-	grid-auto-rows: 16px;
-	gap: 12px;
+	grid-template-columns: repeat(48, minmax(0, 1fr));
+	grid-auto-rows: 8px;
+	gap: 0;
+	margin: -6px;
 	position: relative;
 }
 .fsh-tile {
 	position: relative;
+	box-sizing: border-box;
+	padding: 6px;
 	min-width: 0;
 	min-height: 0;
 	transition: grid-column .12s, grid-row .12s;
@@ -402,9 +405,10 @@ body.fs-home-active #app-content-vue {
 
 /* Arrange mode */
 .fsh-board--edit {
-	background-image:
-		linear-gradient(to right, transparent calc(100% - 1px), var(--fs-card-stroke, #ebebeb) 0);
-	background-size: calc((100% + 12px) / 12) 100%;
+	/* a dot on every second cell, so the fine grid is visible without noise */
+	background-image: radial-gradient(circle, color-mix(in srgb, var(--fsh-fg-3) 35%, transparent) 1px, transparent 1.5px);
+	background-size: calc(100% / 24) 16px;
+	background-position: 0 0;
 	border-radius: 12px;
 }
 .fsh-board--edit .fsh-tile > .fsh-card {
@@ -421,8 +425,8 @@ body.fs-home-active #app-content-vue {
 .fsh-board--edit .fsh-tile__resize {
 	display: block;
 	position: absolute;
-	right: 2px;
-	bottom: 2px;
+	right: 8px;
+	bottom: 8px;
 	width: 22px;
 	height: 22px;
 	min-height: 0 !important;
@@ -448,7 +452,8 @@ body.fs-home-active #app-content-vue {
 
 /* Small screens: one column in reading order, no arranging */
 @media (max-width: 900px) {
-	.fsh-board { display: flex; flex-direction: column; }
+	.fsh-board { display: flex; flex-direction: column; margin: 0; gap: 12px; }
+	.fsh-tile { padding: 0; }
 	.fsh-tile { grid-column: auto !important; grid-row: auto !important; }
 	.fsh-tile > .fsh-card { height: auto; max-height: 520px; }
 	.fsh-board--edit .fsh-tile__resize { display: none; }

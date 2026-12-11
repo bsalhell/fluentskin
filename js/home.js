@@ -783,6 +783,13 @@
 			if (saved.items && (saved.v || 1) < 2) {
 				for (const p of Object.values(saved.items)) { p.x *= 2; p.y *= 2; p.w *= 2; p.h *= 2 }
 			}
+			// v2 → v3: 48 columns of small 8px rows, no gaps between cells
+			if (saved.items && (saved.v || 1) < 3) {
+				for (const p of Object.values(saved.items)) {
+					p.x *= 2; p.w *= 2
+					p.y = Math.round(p.y * 3.5); p.h = Math.round(p.h * 3.5)
+				}
+			}
 			return { items: saved.items || {}, bg: saved.bg || null, helpers: saved.helpers || [], data: saved.data || {}, wide: !!saved.wide }
 		} catch (e) {
 			return { items: {}, bg: null, helpers: [], data: {}, wide: false }
@@ -790,7 +797,7 @@
 	})()
 	let prefsTimer = null
 	function savePrefs() {
-		const value = JSON.stringify({ v: 2, items: PREFS.items, bg: PREFS.bg, helpers: PREFS.helpers, data: PREFS.data, wide: PREFS.wide })
+		const value = JSON.stringify({ v: 3, items: PREFS.items, bg: PREFS.bg, helpers: PREFS.helpers, data: PREFS.data, wide: PREFS.wide })
 		localStorage.setItem('fs-home-grid', value)
 		clearTimeout(prefsTimer)
 		prefsTimer = setTimeout(() => {
@@ -1506,9 +1513,11 @@
 	}
 
 	/* ---------- free grid (move + resize, saved per user on the server) ---------- */
-	const COLS = 24
-	const ROW = 16 // px per grid row
-	const GAP = 12
+	// Small cells, no gaps: the space between cards is padding inside each tile
+	const COLS = 48
+	const ROW = 8 // px per grid row
+	const GAP = 0
+	const MIN = { w: 4, h: 10 }
 
 	function gridBoard() {
 		const el = h('div', { class: 'fsh-board' })
@@ -1522,12 +1531,13 @@
 
 		// Default spot for a widget that has none yet
 		function place(id, index) {
-			if (id === 'recent') return { x: 0, y: 0, w: 16, h: 28 }
-			const size = (HELPERS[id] && HELPERS[id].size) || { w: 8, h: 18 }
+			if (id === 'recent') return { x: 0, y: 0, w: 32, h: 98 }
+			const hs = HELPERS[id] && HELPERS[id].size // listed in the older 24×16 units
+			const size = hs ? { w: hs.w * 2, h: Math.round(hs.h * 3.5) } : { w: 16, h: 63 }
 			const taken = order.filter((o) => o !== id && pos[o]).map((o) => pos[o])
 			// Right-hand column first, then rows below
 			const tryAt = (x, y) => !taken.some((t) => overlaps(t, { x, y, ...size }))
-			if (index <= 4 && !HELPERS[id]) for (let y = 0; y < 200; y++) if (tryAt(16, y)) return { x: 16, y, ...size }
+			if (index <= 4 && !HELPERS[id]) for (let y = 0; y < 200; y++) if (tryAt(32, y)) return { x: 32, y, ...size }
 			for (let y = 0; y < 400; y++) for (let x = 0; x + size.w <= COLS; x++) if (tryAt(x, y)) return { x, y, ...size }
 			return { x: 0, y: 999, ...size }
 		}
@@ -1539,9 +1549,8 @@
 			for (const id of ids) {
 				const p = pos[id]
 				if (id !== fixed) {
-					// float up as far as possible
-					while (p.y > 0 && !placed.some((q) => overlaps({ ...p, y: p.y - 1 }, pos[q]))) p.y--
-					// then down below anything it still overlaps
+					// Free placement: tiles stay where they are put (no floating up);
+					// only a tile that would be covered is moved down out of the way
 					let hit
 					while ((hit = placed.find((q) => overlaps(p, pos[q])))) p.y = pos[hit].y + pos[hit].h
 				}
@@ -1604,6 +1613,7 @@
 
 		function drag(e, t, id, mode) {
 			const start = { ...pos[id] }
+			const before = Object.fromEntries(order.map((o) => [o, { ...pos[o] }]))
 			const sx = e.clientX
 			const sy = e.clientY
 			const P = pitch()
@@ -1619,9 +1629,11 @@
 					// follow the pointer smoothly between snaps
 					t.style.transform = `translate(${dx - (p.x - start.x) * P.x}px, ${dy - (p.y - start.y) * P.y}px)`
 				} else {
-					p.w = Math.max(2, Math.min(COLS - p.x, Math.round(start.w + dx / P.x)))
-					p.h = Math.max(4, Math.round(start.h + dy / P.y))
+					p.w = Math.max(MIN.w, Math.min(COLS - p.x, Math.round(start.w + dx / P.x)))
+					p.h = Math.max(MIN.h, Math.round(start.h + dy / P.y))
 				}
+				// others return to their spot from before the drag, then make room
+				for (const o of order) if (o !== id) Object.assign(pos[o], before[o])
 				settle(id)
 				apply()
 			}
@@ -1632,7 +1644,7 @@
 				t.removeEventListener('pointercancel', up)
 				t.classList.remove('fsh-tile--drag')
 				t.style.transform = ''
-				settle(null)
+				settle(id)
 				apply()
 				save()
 			}
