@@ -1283,6 +1283,40 @@ body[data-themes*="dark"] { --fs-card-stroke: #3d3d3d; --fs-gradient: linear-gra
 	filter: brightness(1.08);
 }
 
+/* Pill spacing: room after the text, like the office "Create" pill */
+:is(.upload-picker .button-vue--vue-primary,
+	#app-navigation-vue .app-navigation-new .button-vue--vue-primary,
+	#app-navigation-vue .new-event,
+	#app-navigation-vue .button-vue--vue-primary:first-of-type,
+	.app-mail button[button-id="mail_new_message"]) {
+	min-height: 36px !important;
+	height: 36px !important;
+	padding: 0 18px 0 10px !important;
+}
+:is(.upload-picker .button-vue--vue-primary,
+	#app-navigation-vue .app-navigation-new .button-vue--vue-primary,
+	#app-navigation-vue .new-event,
+	#app-navigation-vue .button-vue--vue-primary:first-of-type,
+	.app-mail button[button-id="mail_new_message"]) .button-vue__wrapper { gap: 6px; }
+:is(.upload-picker .button-vue--vue-primary,
+	#app-navigation-vue .app-navigation-new .button-vue--vue-primary,
+	#app-navigation-vue .new-event,
+	#app-navigation-vue .button-vue--vue-primary:first-of-type,
+	.app-mail button[button-id="mail_new_message"]) .button-vue__icon {
+	width: 20px !important;
+	min-width: 20px !important;
+	height: 20px !important;
+}
+:is(.upload-picker .button-vue--vue-primary,
+	#app-navigation-vue .app-navigation-new .button-vue--vue-primary,
+	#app-navigation-vue .new-event,
+	#app-navigation-vue .button-vue--vue-primary:first-of-type,
+	.app-mail button[button-id="mail_new_message"]) .button-vue__text {
+	padding: 0 !important;
+	font-size: 14px;
+	letter-spacing: .1px;
+}
+
 /* Other buttons: a touch rounder */
 .button-vue { border-radius: 6px !important; }
 

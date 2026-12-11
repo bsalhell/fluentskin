@@ -15,7 +15,7 @@
 * A new Home page in place of the Dashboard: create bar, recent files with filters,
   and widgets for Calendar, Chats (Talk), Mail and Deck. "Classic dashboard" switches back.
 ]]></description>
-    <version>1.3.1</version>
+    <version>1.3.2</version>
     <licence>agpl</licence>
     <author>Fluent Skin contributors</author>
     <namespace>FluentSkin</namespace>
