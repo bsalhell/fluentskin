@@ -87,6 +87,25 @@
 		'Quote of the day': 'Dagens sitat',
 		'A new inspiring quote every 6 hours': 'Et nytt inspirerende sitat hver sjette time',
 		'Another quote': 'Et annet sitat',
+		'Add a city': 'Legg til by',
+		'Next 6 h': 'Neste 6 t',
+		'Next 12 h': 'Neste 12 t',
+		'Low – high': 'Lav – høy',
+		'Wind {n} m/s': 'Vind {n} m/s',
+		'{n} mm rain': '{n} mm nedbør',
+		'Heavy {w}': 'Kraftig {w}',
+		'Light {w}': 'Lett {w}',
+		'Thunder': 'Torden',
+		'Sleet': 'Sludd',
+		'Snow showers': 'Snøbyger',
+		'Snow': 'Snø',
+		'Showers': 'Regnbyger',
+		'Rain': 'Regn',
+		'Fog': 'Tåke',
+		'Partly cloudy': 'Delvis skyet',
+		'Fair': 'Lettskyet',
+		'Cloudy': 'Skyet',
+		'Clear': 'Klart',
 		'Choose a place for the weather': 'Velg sted for været',
 		'Change place': 'Bytt sted',
 		'Copy': 'Kopier',
@@ -1278,6 +1297,7 @@
 			ss.setAttribute('transform', `rotate(${s * 6} 50 50)`)
 			time.textContent = now.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
 			date.textContent = now.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })
+			addCity.hidden = zones.length > 0 || !editor.hidden
 			world.replaceChildren(...zones.map((z) => {
 				const rm = h('button', { class: 'fsh-x', type: 'button', title: T('Remove'), 'aria-label': T('Remove') }, '×')
 				rm.addEventListener('click', () => { zones.splice(zones.indexOf(z), 1); savePrefs(); tick() })
@@ -1289,8 +1309,10 @@
 					editor.hidden ? null : rm)
 			}))
 		}
+		const addCity = h('button', { class: 'fsh-clock__add', type: 'button' }, '+ ', T('Add a city'))
+		addCity.addEventListener('click', () => { editor.hidden = false; tick(); zoneInput.focus() })
 		const card = helperCard('clock', T('Clock'), ICON.clock,
-			[h('div', { class: 'fsh-clock' }, face, h('div', {}, time, date)), world, editor],
+			[h('div', { class: 'fsh-clock' }, face, h('div', {}, time, date)), world, addCity, editor],
 			toolBtn(ICON.gear, T('World clocks'), () => { editor.hidden = !editor.hidden; tick() }))
 		tick()
 		card.timer = setInterval(tick, 1000)
@@ -1551,6 +1573,29 @@
 		if (/_night/.test(code) && /clearsky|fair/.test(code)) return '🌙'
 		return (WX.find(([re]) => re.test(code)) || [null, '🌡️'])[1]
 	}
+	// Coloured weather icon (SVG) + a short description, for met.no symbol codes
+	const wxKind = (code = '') => (/thunder/.test(code) ? 'bolt' : /snow|sleet/.test(code) ? 'snow' : /rain|shower/.test(code) ? 'rain'
+		: /fog/.test(code) ? 'fog' : /partlycloudy|fair/.test(code) ? (/night/.test(code) ? 'moon' : 'part') : /cloudy/.test(code) ? 'cloud' : /night/.test(code) ? 'moon' : 'sun')
+	const wxSvg = (code, size) => {
+		const k = wxKind(code)
+		if (k !== 'part') { const el = svg(WX_ICON[k], size); el.classList.add('fsh-wxi', 'fsh-wxi--' + k); return el }
+		// sun peeking out behind a cloud
+		const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+		el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('width', size); el.setAttribute('height', size); el.setAttribute('aria-hidden', 'true')
+		el.classList.add('fsh-wxi', 'fsh-wxi--part')
+		el.innerHTML = `<g transform="translate(-3 -4) scale(.78)" class="fsh-wxi__sun"><path d="${WX_ICON.sun}"/></g><g transform="translate(3 5) scale(.8)" class="fsh-wxi__cloud"><path d="${WX_ICON.cloud}"/></g>`
+		return el
+	}
+	const wxText = (code = '') => {
+		const c = code.replace(/_(day|night|polartwilight)$/, '')
+		const heavy = /^heavy/.test(c), light = /^light/.test(c)
+		const base = /thunder/.test(c) ? 'Thunder' : /sleet/.test(c) ? 'Sleet' : /snow/.test(c) ? (/showers/.test(c) ? 'Snow showers' : 'Snow')
+			: /rain/.test(c) ? (/showers/.test(c) ? 'Showers' : 'Rain') : /fog/.test(c) ? 'Fog' : /partlycloudy/.test(c) ? 'Partly cloudy'
+				: /fair/.test(c) ? 'Fair' : /cloudy/.test(c) ? 'Cloudy' : /clearsky/.test(c) ? 'Clear' : ''
+		if (!base) return ''
+		return heavy ? T('Heavy {w}', { w: T(base).toLowerCase() }) : light ? T('Light {w}', { w: T(base).toLowerCase() }) : T(base)
+	}
+
 	function weatherWidget() {
 		const body = h('div', { class: 'fsh-wx' })
 		const WS = '/ocs/v2.php/apps/weather_status/api/v1'
@@ -1568,27 +1613,48 @@
 			go.addEventListener('click', () => input.value.trim() && setPlace(input.value.trim()))
 			input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && input.value.trim()) setPlace(input.value.trim()) })
 			body.replaceChildren(h('p', { class: 'fsh-wx__ask' }, msg || T('Where are you? Weather comes from met.no through Nextcloud.')), h('div', { class: 'fsh-helper__row' }, input, go))
+			input.focus()
 		}
+		const codeOf = (f) => (f.data.next_1_hours || f.data.next_6_hours || f.data.next_12_hours || {}).summary?.symbol_code
 		async function load() {
 			try {
 				const loc = await ocs(`${WS}/location`)
 				if (!loc.lat) return askPlace()
 				const fc = await ocs(`${WS}/forecast`)
 				const now = fc[0]
-				const temp = Math.round(now.data.instant.details.air_temperature)
-				const code = (now.data.next_1_hours || now.data.next_6_hours || {}).summary?.symbol_code
+				const d = now.data.instant.details
+				const code = codeOf(now)
 				const place = (loc.address || '').split(',')[0]
-				const hours = fc.slice(1, 6).map((f) => h('li', {},
+				const rain = now.data.next_1_hours?.details?.precipitation_amount
+				const hours = fc.slice(1, 7).map((f) => h('li', {},
 					h('span', { class: 'fsh-wx__h' }, new Date(f.time).toLocaleTimeString(lang, { hour: '2-digit' })),
-					h('span', { class: 'fsh-wx__i' }, wxIcon((f.data.next_1_hours || f.data.next_6_hours || {}).summary?.symbol_code)),
+					wxSvg(codeOf(f), 20),
 					h('span', { class: 'fsh-wx__t' }, Math.round(f.data.instant.details.air_temperature) + '°')))
+				// outlook: what the next 6 and 12 hours look like, and the low/high ahead
+				const temps = fc.map((f) => f.data.instant.details.air_temperature)
+				const lo = Math.round(Math.min(...temps)), hi = Math.round(Math.max(...temps))
+				const n6 = now.data.next_6_hours, n12 = now.data.next_12_hours
+				const mm = (v) => String(Math.round(v * 10) / 10).replace('.', ',') + ' mm'
+				const outlook = [
+					n6 && h('li', {}, wxSvg(n6.summary?.symbol_code, 18), h('span', { class: 'fsh-wx__dn' }, T('Next 6 h')),
+						h('span', {}, wxText(n6.summary?.symbol_code)), h('span', { class: 'fsh-wx__hi' }, n6.details?.precipitation_amount != null ? mm(n6.details.precipitation_amount) : '')),
+					n12 && h('li', {}, wxSvg(n12.summary?.symbol_code, 18), h('span', { class: 'fsh-wx__dn' }, T('Next 12 h')),
+						h('span', {}, wxText(n12.summary?.symbol_code)), h('span', {})),
+					h('li', {}, h('span', { class: 'fsh-wx__thermo' }, `${lo}°`), h('span', { class: 'fsh-wx__dn' }, T('Low – high')),
+						h('span', { class: 'fsh-wx__range' }, h('span', { style: 'left:0;right:0' })), h('span', { class: 'fsh-wx__hi' }, `${hi}°`)),
+				].filter(Boolean)
 				const change = h('button', { class: 'fsh-wx__place', type: 'button', title: T('Change place') }, place)
 				change.addEventListener('click', () => askPlace(T('Change place')))
+				const facts = [wxText(code),
+					d.wind_speed != null ? T('Wind {n} m/s', { n: Math.round(d.wind_speed) }) : '',
+					rain != null ? T('{n} mm rain', { n: String(Math.round(rain * 10) / 10).replace('.', ',') }) : ''].filter(Boolean)
 				body.replaceChildren(
 					h('div', { class: 'fsh-wx__now' },
-						h('div', {}, change, h('div', { class: 'fsh-wx__temp' }, temp + '°')),
-						h('div', { class: 'fsh-wx__big' }, wxIcon(code))),
-					h('ul', { class: 'fsh-wx__hours' }, hours))
+						h('div', { class: 'fsh-wx__left' }, change, h('div', { class: 'fsh-wx__temp' }, Math.round(d.air_temperature) + '°'),
+							h('div', { class: 'fsh-wx__facts' }, facts.join(' · '))),
+						h('div', { class: 'fsh-wx__big' }, wxSvg(code, 56))),
+					h('ul', { class: 'fsh-wx__hours' }, hours),
+					h('ul', { class: 'fsh-wx__days' }, outlook))
 			} catch (e) {
 				body.replaceChildren(h('p', { class: 'fsh-wx__ask' }, T('Weather is not available.')))
 			}
@@ -1954,8 +2020,11 @@
 				ring.setAttribute('viewBox', '0 0 100 100')
 				ring.setAttribute('class', 'fsh-store__ring' + (pct > 90 ? ' fsh-store__ring--full' : ''))
 				ring.innerHTML = `<circle cx="50" cy="50" r="42" class="fsh-timer__track"/><circle cx="50" cy="50" r="42" class="fsh-store__bar" pathLength="100" style="stroke-dashoffset:${100 - pct}"/>`
+				body.classList.toggle('fsh-store--free', !limited)
 				body.replaceChildren(
-					h('div', { class: 'fsh-store__wrap' }, ring, h('div', { class: 'fsh-store__pct' }, limited ? Math.round(pct) + '%' : '∞')),
+					limited
+						? h('div', { class: 'fsh-store__wrap' }, ring, h('div', { class: 'fsh-store__pct' }, Math.round(pct) + '%'))
+						: h('div', { class: 'fsh-store__icon' }, svg(ICON.disk, 26)),
 					h('div', {},
 						h('div', { class: 'fsh-store__used' }, bytes(used)),
 						h('div', { class: 'fsh-store__of' }, limited ? T('of {total} used', { total: bytes(q.total) }) : T('used, no limit'))))
@@ -2062,7 +2131,7 @@
 			time.textContent = n.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
 			sec.textContent = pad2(n.getSeconds())
 			time.appendChild(sec)
-			sub.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone.split('/').pop().replace(/_/g, ' ')
+			sub.textContent = n.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, (ch) => ch.toUpperCase())
 		}
 		const card = bareCard('digital', h('div', { class: 'fsh-bare__stack' }, time, sub))
 		tick()
@@ -2104,7 +2173,7 @@
 	// Quote of the day: one of ~2000 quotes, the same for everyone on a given day
 	let quotesP = null
 	const loadQuotes = () => quotesP || (quotesP = fetch(
-		(window.OC && OC.linkTo ? OC.linkTo('fluentskin', 'js/quotes.json') : `${root}/custom_apps/fluentskin/js/quotes.json`) + '?v=' + (document.querySelector('script[src*="fluentskin/js/home"]')?.src.split('v=')[1] || ''),
+		(window.OC && OC.linkTo ? OC.linkTo('fluentskin', 'js/quotes.js') : `${root}/custom_apps/fluentskin/js/quotes.js`) + '?v=' + (document.querySelector('script[src*="fluentskin/js/home"]')?.src.split('v=')[1] || ''),
 	).then((r) => r.json()).catch(() => { quotesP = null; return [] }))
 	function quoteWidget() {
 		const text = h('blockquote', { class: 'fsh-quote__text' })

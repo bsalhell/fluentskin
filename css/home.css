@@ -7,6 +7,7 @@ body.fs-home-active #app-dashboard {
 .fsh {
 	--fsh-brand: var(--fs-brand, #0f6cbd);
 	--fsh-bg: var(--fs-bg, #fff);
+	--fsh-bg-2: var(--fs-bg-2, #fafafa);
 	--fsh-bg-3: var(--fs-bg-3, #f5f5f5);
 	--fsh-hover: var(--fs-bg-hover, #f0f0f0);
 	--fsh-stroke: var(--fs-stroke, #e0e0e0);
@@ -1171,3 +1172,70 @@ a.fsh-glance__date:hover { color: var(--fsh-brand) !important; }
 .fsh-glance__wxicon { display: flex; fill: var(--fsh-glance-fg); }
 .fsh-glance__wxicon svg { width: 22px; height: 22px; }
 .fsh-glance__temp { font-size: 29px; font-weight: 700; color: var(--fsh-fg); font-variant-numeric: tabular-nums; line-height: .74; }
+
+/* ---------- design pass ---------- */
+/* Coloured weather icons */
+.fsh-wxi { flex: none; }
+.fsh-wxi--sun, .fsh-wxi__sun { fill: #ffb900; }
+.fsh-wxi--moon { fill: #8a8fd8; }
+.fsh-wxi--cloud, .fsh-wxi__cloud { fill: #a0a7b4; }
+.fsh-wxi--part .fsh-wxi__cloud { fill: #b6bcc7; }
+.fsh-wxi--rain { fill: #3a8dde; }
+.fsh-wxi--snow { fill: #74b9e8; }
+.fsh-wxi--bolt { fill: #f2a000; }
+.fsh-wxi--fog { fill: #a0a7b4; }
+
+/* Weather card: now, the next hours, the next days */
+.fsh-wx { gap: 14px; container-type: inline-size; overflow: hidden; }
+.fsh-wx__left { min-width: 0; }
+.fsh-wx__temp { font-size: 44px; font-weight: 300; }
+.fsh-wx__facts { font-size: 12.5px; color: var(--fsh-fg-2); margin-top: 4px; }
+.fsh-wx__big { display: flex; }
+.fsh-wx__hours { padding-top: 10px; }
+.fsh-wx__hours li { gap: 4px; }
+.fsh-wx__days { list-style: none; margin: 0; padding: 4px 0 0; border-top: 1px solid var(--fsh-stroke, #eee); display: flex; flex-direction: column; }
+.fsh-wx__days li { display: grid; grid-template-columns: 22px 78px 1fr auto; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; }
+.fsh-wx__dn { font-weight: 600; text-transform: capitalize; }
+.fsh-wx__lo { color: var(--fsh-fg-3); text-align: right; font-variant-numeric: tabular-nums; }
+.fsh-wx__hi { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fsh-wx__range { position: relative; height: 5px; border-radius: 3px; background: var(--fsh-bg-3, #eee); }
+.fsh-wx__range > span { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, #5ac8fa, #ffcc00); min-width: 6px; }
+@container (max-width: 240px) { .fsh-wx__hours li:nth-child(n+5) { display: none; } }
+
+/* World clock: centred when there are no other cities, and a clear way to add one */
+.fsh-helper--clock .fsh-helper__body { justify-content: center; }
+.fsh-clock__add {
+	align-self: flex-start; margin: 4px 0 0 !important; padding: 4px 10px !important; min-height: 0 !important; height: auto !important;
+	border: 1px dashed var(--fsh-stroke, #ccc) !important; border-radius: 999px !important; background: none !important;
+	color: var(--fsh-fg-2) !important; font-size: 12.5px; cursor: pointer;
+}
+.fsh-clock__add:hover { color: var(--fsh-brand) !important; border-color: var(--fsh-brand) !important; }
+.fsh-clock__add[hidden] { display: none; }
+
+/* Storage without a quota */
+.fsh-store__icon { width: 56px; height: 56px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--fsh-brand) 12%, transparent); fill: var(--fsh-brand); }
+.fsh-store--free .fsh-store__used { font-size: 22px; }
+.fsh-wx__thermo { font-size: 12px; color: var(--fsh-fg-3); text-align: center; font-variant-numeric: tabular-nums; }
+.fsh-wx__days .fsh-wx__dn { text-transform: none; color: var(--fsh-fg-2); font-weight: 500; }
+
+/* To-do empty state: centred with a quiet check mark */
+ul.fsh-todo li.fsh-todo__empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 0; padding: 22px 0 12px; cursor: default; }
+ul.fsh-todo li.fsh-todo__empty::before { content: ''; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--fsh-brand) 10%, transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 18px no-repeat; }
+
+/* Filter chips in a narrow card stay on one line and scroll sideways */
+.fsh-tile .fsh-chips--small { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+.fsh-tile .fsh-chips--small::-webkit-scrollbar { display: none; }
+.fsh-tile .fsh-chips--small > * { flex: none; }
+
+/* Calculator: clearer operator glyphs and a calmer key face */
+.fsh-calc__k { font-size: 17px; }
+.fsh-calc__k--op { font-size: 22px; font-weight: 400 !important; }
+.fsh-calc__screen { font-size: 34px; }
+
+/* Dark theme: the gradient numbers get lighter stops so they read on dark cards */
+body[data-themes*="dark"] #fs-home { --fs-gradient: linear-gradient(135deg, #62abf5, #b48cff); }
+@media (prefers-color-scheme: dark) { body[data-theme-default] #fs-home { --fs-gradient: linear-gradient(135deg, #62abf5, #b48cff); } }
+/* calculator function keys follow the card instead of a fixed light grey */
+.fsh-calc__k--fn { background: color-mix(in srgb, var(--fsh-fg) 14%, var(--fsh-bg)) !important; box-shadow: none; }
+.fsh-calc__k { background: color-mix(in srgb, var(--fsh-fg) 6%, var(--fsh-bg)) !important; }
+.fsh-calc__k.fsh-calc__k--op { background: #ff9f0a !important; color: #fff !important; }
