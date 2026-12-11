@@ -1419,3 +1419,29 @@ h1, h2, h3,
 }
 .fsh-hero h1 { letter-spacing: -0.022em; }
 #header .app-menu__current-app-name { letter-spacing: -0.01em; }
+
+/* ------------------------------------------------------------------ */
+/* 13. Consistent button spacing                                       */
+/*     Zero-specificity (:where) so the "New" pills above still win.  */
+/*     File-list column headers keep their native alignment.          */
+/* ------------------------------------------------------------------ */
+/* Text buttons: even 14px on both sides, no 1px vertical nudge */
+:where(.button-vue:not(#header .button-vue, .files-list__column-sort-button):has(.button-vue__text)) {
+	padding-block: 0 !important;
+	padding-inline: 14px !important;
+}
+/* Icon + text: the 30px icon box already adds ~5px, so the icon side is tighter */
+:where(.button-vue:not(#header .button-vue, .files-list__column-sort-button):has(.button-vue__icon):has(.button-vue__text)) {
+	padding-inline: 8px 14px !important;
+}
+/* Icon shown after the text */
+:where(.button-vue--reverse:not(#header .button-vue, .files-list__column-sort-button):has(.button-vue__icon):has(.button-vue__text)),
+:where(.vue-crumb .button-vue:has(.button-vue__icon):has(.button-vue__text)) {
+	padding-inline: 14px 8px !important;
+}
+:where(.button-vue:not(#header .button-vue, .files-list__column-sort-button):has(.button-vue__icon):has(.button-vue__text)) .button-vue__wrapper {
+	gap: 2px;
+}
+:where(.button-vue:not(#header .button-vue, .files-list__column-sort-button)) .button-vue__text {
+	padding-inline: 0 !important;
+}
