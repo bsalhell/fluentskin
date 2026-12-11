@@ -1057,7 +1057,7 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-gallery__icon--quote { background: linear-gradient(135deg, #bf5af2, #5e5ce6); }
 .fsh-quote {
 	position: relative; display: flex; flex-direction: column; height: 100%; box-sizing: border-box;
-	padding: 18px 24px !important; overflow: hidden; container-type: size;
+	padding: clamp(8px, 9cqh, 18px) clamp(10px, 5cqw, 24px) !important; overflow: hidden; container-type: size;
 	background: linear-gradient(150deg, var(--fsh-bg) 55%, color-mix(in srgb, var(--fsh-bg) 92%, #bf5af2)) !important;
 }
 /* big quote mark behind the text, on the right */
@@ -1068,15 +1068,15 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-quote__top .fsh-iconbtn svg { width: 14px; height: 14px; flex: none; fill: var(--fsh-fg-2); }
 .fsh-quote__top .fsh-iconbtn { opacity: .8; transition: opacity .15s; }
 .fsh-quote:hover .fsh-quote__top .fsh-iconbtn, .fsh-quote:focus-within .fsh-quote__top .fsh-iconbtn { opacity: 1; }
-.fsh-quote__body { position: relative; flex: 1; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 0; text-align: center; transition: opacity .18s, transform .18s; }
+.fsh-quote__body { position: relative; flex: 1; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(4px, 5cqh, 12px); min-height: 0; text-align: center; transition: opacity .18s, transform .18s; }
 .fsh-quote--out .fsh-quote__body { opacity: 0; transform: translateY(4px); }
 .fsh-quote__text {
 	margin: 0; padding: 0 !important; border: 0 !important; max-width: 46em;
 	font-family: 'Times New Roman', Times, serif; font-style: italic; font-weight: 400; letter-spacing: .005em;
-	font-size: calc(clamp(17px, min(4cqw, 10cqh), 26px) * var(--fsh-quote-size, 1)); line-height: 1.4; color: var(--fsh-fg);
+	font-size: calc(clamp(17px, min(4cqw, 10cqh), 26px) * var(--fsh-quote-size, 1) * var(--fsh-quote-fit, 1)); line-height: 1.4; color: var(--fsh-fg);
 	overflow: hidden; text-wrap: balance;
 }
-.fsh-quote__by { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--fsh-fg-2); }
+.fsh-quote__by { display: flex; align-items: center; gap: 8px; font-size: clamp(10px, min(3cqw, 8cqh), 13.5px); font-weight: 600; color: var(--fsh-fg-2); }
 .fsh-quote__by::before, .fsh-quote__by::after { content: ''; width: 14px; height: 1.5px; border-radius: 1px; background: color-mix(in srgb, #8e5cd9 60%, transparent); }
 .fsh-quote__by:empty { display: none; }
 

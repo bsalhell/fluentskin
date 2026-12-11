@@ -2186,6 +2186,21 @@
 		const fit = () => {
 			const len = text.textContent.length
 			card.style.setProperty('--fsh-quote-size', len > 140 ? '0.9' : len > 90 ? '1' : len > 50 ? '1.08' : '1.15')
+			shrink()
+		}
+		// Make the text smaller until quote and author fit the card
+		let fitting = false
+		const shrink = () => {
+			if (fitting || !card.isConnected) return
+			fitting = true
+			const body = card.querySelector('.fsh-quote__body')
+			let f = 1
+			card.style.setProperty('--fsh-quote-fit', '1')
+			while (f > 0.35 && parseFloat(getComputedStyle(text).fontSize) > 10 && (body.scrollHeight > body.clientHeight + 1 || text.scrollHeight > text.clientHeight + 1)) {
+				f -= 0.05
+				card.style.setProperty('--fsh-quote-fit', f.toFixed(2))
+			}
+			fitting = false
 		}
 		function show(i, animate) {
 			if (!list.length) { text.textContent = T('Could not load quotes'); who.textContent = ''; return }
@@ -2207,6 +2222,7 @@
 			h('div', { class: 'fsh-quote__mark', 'aria-hidden': 'true' }, svg(ICON.quote, 28)),
 			h('div', { class: 'fsh-quote__top' }, next, copy),
 			h('figure', { class: 'fsh-quote__body' }, text, h('figcaption', { class: 'fsh-quote__by' }, who)))
+		new ResizeObserver(() => requestAnimationFrame(shrink)).observe(card)
 		text.textContent = '…'
 		loadQuotes().then((q) => { list = q; show(today()) })
 		// switch when the next 6-hour slot starts
@@ -2739,8 +2755,7 @@
 					if (e.key === 'Delete' || e.key === 'Backspace') { if (id !== 'recent' && api.onRemove) api.onRemove(id); return }
 					if (!d) return
 					e.preventDefault()
-					if (!e.shiftKey) return jump(id, d[0], d[1])
-					// Shift + arrow: fine nudge, one cell at a time
+					if (e.shiftKey) return jump(id, d[0], d[1])
 					const p = pos[id]
 					p.x = Math.max(0, Math.min(COLS - p.w, p.x + d[0]))
 					p.y = Math.max(0, p.y + d[1] * 2)
