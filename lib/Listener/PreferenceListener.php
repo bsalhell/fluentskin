@@ -29,7 +29,7 @@ class PreferenceListener implements IEventListener {
 		}
 		if ($event instanceof BeforePreferenceSetEvent) {
 			$value = $event->getConfigValue();
-			if (strlen($value) > 20000 || !is_array(json_decode($value, true))) {
+			if (strlen($value) > 100000 || !is_array(json_decode($value, true))) {
 				return;
 			}
 		}

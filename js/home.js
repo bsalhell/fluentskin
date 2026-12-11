@@ -100,6 +100,18 @@
 		'No widgets found': 'Fant ingen widgeter',
 		'All': 'Alle',
 		'Layout': 'Oppsett',
+		'Your layouts': 'Dine oppsett',
+		'Name, e.g. Monday': 'Navn, f.eks. Mandag',
+		'My layout': 'Mitt oppsett',
+		'Layout "{name}" saved': 'Oppsettet «{name}» er lagret',
+		'Arrange Home the way you like it, then save it here to switch back any time.': 'Ordne Home slik du vil ha det, og lagre det her. Da kan du bytte tilbake når som helst.',
+		'Delete': 'Slett',
+		'Workday': 'Arbeidsdag',
+		'Files, today at a glance, to-dos, a note and email': 'Filer, dagen på et blikk, gjøremål, huskelapp og e-post',
+		'Projects': 'Prosjekter',
+		'Deck cards and tasks up front, with a focus timer': 'Deck-kort og oppgaver i front, med fokustidtaker',
+		'Overview': 'Oversikt',
+		'A little of everything: messages, calendar, cards, files and storage': 'Litt av alt: meldinger, kalender, kort, filer og lagring',
 		'Ready-made layouts': 'Ferdige oppsett',
 		'Tidy up (close gaps)': 'Rydd opp (fjern hull)',
 		'Focus': 'Fokus',
@@ -873,14 +885,14 @@
 					p.y = Math.round(p.y * 3.5); p.h = Math.round(p.h * 3.5)
 				}
 			}
-			return { items: saved.items || {}, bg: saved.bg || null, helpers: saved.helpers || [], data: saved.data || {}, wide: !!saved.wide }
+			return { items: saved.items || {}, bg: saved.bg || null, helpers: saved.helpers || [], data: saved.data || {}, wide: !!saved.wide, saved: saved.saved || [] }
 		} catch (e) {
-			return { items: {}, bg: null, helpers: [], data: {}, wide: false }
+			return { items: {}, bg: null, helpers: [], data: {}, wide: false, saved: [] }
 		}
 	})()
 	let prefsTimer = null
 	function savePrefs() {
-		const value = JSON.stringify({ v: 3, items: PREFS.items, bg: PREFS.bg, helpers: PREFS.helpers, data: PREFS.data, wide: PREFS.wide })
+		const value = JSON.stringify({ v: 3, items: PREFS.items, bg: PREFS.bg, helpers: PREFS.helpers, data: PREFS.data, wide: PREFS.wide, saved: PREFS.saved })
 		localStorage.setItem('fs-home-grid', value)
 		clearTimeout(prefsTimer)
 		prefsTimer = setTimeout(() => {
@@ -1664,6 +1676,15 @@
 	// [id, x, y, w, h]. App widgets that are not installed are skipped.
 	const PRESETS = [
 		{
+			id: 'workday', name: 'Workday', desc: 'Files, today at a glance, to-dos, a note and email',
+			tiles: [
+				['recent', 0, 0, 21, 110],
+				['fs-date', 21, 0, 4, 16], ['fs-week', 25, 0, 4, 16], ['fs-analog', 29, 0, 4, 16],
+				['fs-month', 21, 16, 12, 40], ['fs-todo', 21, 56, 12, 54],
+				['fs-note', 33, 0, 15, 42], ['mail', 33, 42, 15, 68],
+			],
+		},
+		{
 			id: 'focus', name: 'Focus', desc: 'Your files first, with today and a to-do list beside them',
 			tiles: [
 				['fs-digital', 0, 0, 12, 18], ['fs-date', 12, 0, 8, 18], ['fs-week', 20, 0, 6, 18], ['fs-miniweather', 26, 0, 8, 18],
@@ -1688,6 +1709,22 @@
 				['calendar', 0, 20, 15, 56], ['deckToday', 15, 20, 15, 56],
 				['fs-todo', 30, 40, 18, 36],
 				['tasks', 0, 76, 15, 48], ['fs-note', 15, 76, 15, 48], ['recent', 30, 76, 18, 48],
+			],
+		},
+		{
+			id: 'projects', name: 'Projects', desc: 'Deck cards and tasks up front, with a focus timer',
+			tiles: [
+				['deckToday', 0, 0, 16, 56], ['deck', 16, 0, 16, 56], ['fs-timer', 32, 0, 8, 49], ['fs-date', 40, 0, 8, 22], ['fs-week', 40, 22, 8, 27],
+				['fs-todo', 32, 49, 16, 61],
+				['tasks', 0, 56, 16, 54], ['recent', 16, 56, 16, 54],
+			],
+		},
+		{
+			id: 'overview', name: 'Overview', desc: 'A little of everything: messages, calendar, cards, files and storage',
+			tiles: [
+				['fs-digital', 0, 0, 10, 18], ['fs-date', 10, 0, 6, 18], ['fs-miniweather', 16, 0, 8, 18], ['fs-storage', 24, 0, 12, 18], ['fs-week', 36, 0, 12, 18],
+				['spreed', 0, 18, 16, 60], ['mail', 16, 18, 16, 60], ['calendar', 32, 18, 16, 60],
+				['recent', 0, 78, 32, 60], ['deckToday', 32, 78, 16, 60],
 			],
 		},
 		{
@@ -1718,36 +1755,70 @@
 		return svgEl
 	}
 
-	// "Layout" menu: ready-made layouts, tidy up, reset
+	// "Layout" menu: your own saved layouts, ready-made layouts, tidy up, reset
 	function layoutMenu(board, grid) {
 		const wrap = h('div', { class: 'fsh-bgpick' })
 		const btn = h('button', { class: 'fsh-link', type: 'button', 'aria-haspopup': 'true' }, T('Layout'))
 		const pop = h('div', { class: 'fsh-bgpick__pop fsh-presets', hidden: true })
 		const close = () => { pop.hidden = true }
-		const list = PRESETS.map((pr) => {
+		const apply = async (tiles, wide) => {
+			close()
+			if (wide !== undefined && !!PREFS.wide !== wide) document.querySelector('.fsh-wide')?.click()
+			await board.applyPreset(tiles)
+		}
+		const presetCard = (pr, name, desc, onDelete) => {
 			const b = h('button', { class: 'fsh-preset', type: 'button' }, presetPreview(pr),
-				h('span', { class: 'fsh-preset__text' }, h('strong', {}, T(pr.name)), h('span', {}, T(pr.desc))))
-			b.addEventListener('click', async (e) => {
-				e.stopPropagation()
-				close()
-				await board.applyPreset(pr.tiles)
-			})
-			return b
-		})
+				h('span', { class: 'fsh-preset__text' }, h('strong', {}, name), desc ? h('span', {}, desc) : null))
+			b.addEventListener('click', (e) => { e.stopPropagation(); apply(pr.tiles, pr.wide) })
+			if (!onDelete) return b
+			const del = h('button', { class: 'fsh-preset__del', type: 'button', title: T('Delete'), 'aria-label': T('Delete') }, '×')
+			del.addEventListener('click', (e) => { e.stopPropagation(); onDelete() })
+			return h('div', { class: 'fsh-preset__wrap' }, b, del)
+		}
+
+		function draw() {
+			const saved = PREFS.saved || []
+			// Save what you have now
+			const name = h('input', { type: 'text', class: 'fsh-helper__input', maxlength: '40', placeholder: T('Name, e.g. Monday') })
+			const saveBtn = h('button', { class: 'fsh-helper__btn fsh-helper__btn--primary', type: 'button' }, T('Save'))
+			const doSave = () => {
+				const n = name.value.trim() || T('My layout') + ' ' + (saved.length + 1)
+				const tiles = Object.entries(grid.items()).map(([id, p]) => [id, p.x, p.y, p.w, p.h])
+				const list = saved.filter((x) => x.name !== n) // same name replaces
+				list.push({ name: n, tiles, wide: !!PREFS.wide, at: Date.now() })
+				PREFS.saved = list.slice(-12)
+				savePrefs()
+				toast(T('Layout "{name}" saved', { name: n }))
+				draw()
+			}
+			saveBtn.addEventListener('click', (e) => { e.stopPropagation(); doSave() })
+			name.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSave() })
+			name.addEventListener('click', (e) => e.stopPropagation())
+
+			pop.replaceChildren(
+				h('div', { class: 'fsh-gallery__title' }, T('Your layouts')),
+				saved.length
+					? h('div', { class: 'fsh-presets__grid' }, saved.map((sv) => presetCard(sv, sv.name,
+						new Date(sv.at || Date.now()).toLocaleDateString(lang, { day: 'numeric', month: 'short' }),
+						() => { PREFS.saved = saved.filter((x) => x !== sv); savePrefs(); draw() })))
+					: h('p', { class: 'fsh-presets__empty' }, T('Arrange Home the way you like it, then save it here to switch back any time.')),
+				h('div', { class: 'fsh-presets__save' }, name, saveBtn),
+				h('div', { class: 'fsh-gallery__title fsh-gallery__title--sep' }, T('Ready-made layouts')),
+				h('div', { class: 'fsh-presets__grid' }, PRESETS.map((pr) => presetCard(pr, T(pr.name), T(pr.desc)))),
+				h('div', { class: 'fsh-presets__actions' }, tidy, reset))
+		}
 		const tidy = h('button', { class: 'fsh-preset__action', type: 'button' }, svg(ICON.broom, 16), T('Tidy up (close gaps)'))
 		tidy.addEventListener('click', (e) => { e.stopPropagation(); close(); grid.tidy() })
 		const reset = h('button', { class: 'fsh-preset__action', type: 'button' }, svg(ICON.left, 16), T('Reset layout'))
 		reset.addEventListener('click', (e) => { e.stopPropagation(); close(); grid.reset() })
-		pop.append(h('div', { class: 'fsh-gallery__title' }, T('Ready-made layouts')), h('div', { class: 'fsh-presets__grid' }, list),
-			h('div', { class: 'fsh-presets__actions' }, tidy, reset))
-		btn.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = !pop.hidden })
+		btn.addEventListener('click', (e) => { e.stopPropagation(); if (pop.hidden) draw(); pop.hidden = !pop.hidden })
+		pop.addEventListener('click', (e) => e.stopPropagation())
 		document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close() })
 		document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
 		wrap.append(btn, pop)
 		return wrap
 	}
 
-	// One Widgets menu: Home's own small widgets and the widgets from installed apps
 	// Widgets: a gallery window with live previews, search and filters
 	const GLANCE = new Set(['fs-analog', 'fs-digital', 'fs-date', 'fs-week', 'fs-miniweather'])
 	function widgetMenu(board) {
