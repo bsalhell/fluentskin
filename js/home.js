@@ -148,7 +148,7 @@
 		'All': 'Alle',
 		'Layout': 'Oppsett',
 		'Your layouts': 'Dine oppsett',
-		'Clock, weather, date and week on top, files, calendar, email, a note, to-dos and a quote': 'Klokke, vær, dato og uke øverst, filer, kalender, e-post, huskelapp, gjøremål og sitat',
+		'Clock, weather, date and week on top, files, calendar, email, a note, to-dos, a quote and Talk': 'Klokke, vær, dato og uke øverst, filer, kalender, e-post, huskelapp, gjøremål, sitat og Talk',
 		'Name, e.g. Monday': 'Navn, f.eks. Mandag',
 		'My layout': 'Mitt oppsett',
 		'Layout "{name}" saved': 'Oppsettet «{name}» er lagret',
@@ -2435,12 +2435,13 @@
 	// [id, x, y, w, h]. App widgets that are not installed are skipped.
 	const PRESETS = [
 		{
-			id: 'standard', name: 'Standard', desc: 'Clock, weather, date and week on top, files, calendar, email, a note, to-dos and a quote',
+			id: 'standard', name: 'Standard', desc: 'Clock, weather, date and week on top, files, calendar, email, a note, to-dos, a quote and Talk',
 			tiles: [
 				['fs-digital', 0, 0, 6, 17], ['fs-miniweather', 6, 0, 6, 17], ['fs-week', 12, 0, 6, 17], ['fs-date', 18, 0, 6, 17],
 				['recent', 0, 17, 24, 97],
 				['fs-month', 24, 0, 12, 47], ['mail', 24, 47, 12, 67],
 				['fs-note', 36, 0, 12, 47], ['fs-todo', 36, 47, 12, 44], ['fs-quote', 36, 91, 12, 23],
+				['spreed', 0, 114, 48, 42],
 			],
 		},
 		{
