@@ -476,7 +476,7 @@
 		buttons.push(h('a', { class: 'fsh-create', href: `${root}/index.php/apps/files/files` },
 			h('span', { class: 'fsh-create__tile fsh-create__tile--ghost' }, svg(ICON.upload, 22)),
 			h('span', { class: 'fsh-create__label' }, T('Upload / browse'))))
-		buttons.push(glanceStrip())
+		buttons.push(...glanceStrip())
 		return h('section', { class: 'fsh-createbar', 'aria-label': T('Create new') }, buttons)
 	}
 
@@ -2165,7 +2165,10 @@
 		const time = h('span', { class: 'fsh-glance__time', role: 'img' }, chars)
 		const date = h('a', { class: 'fsh-glance__date', href: `${root}/index.php/apps/calendar/timeGridDay/now`, title: T('Open Calendar') })
 		const week = h('span', { class: 'fsh-glance__week' })
-		const wx = h('button', { class: 'fsh-glance__wx', type: 'button', hidden: true })
+		// second card: weather big on top, week number and place under it
+		const wxIcon$ = h('span', { class: 'fsh-glance__wxicon' })
+		const temp = h('span', { class: 'fsh-glance__temp' }, '–°')
+		const wx = h('button', { class: 'fsh-glance__wx', type: 'button' }, T('Choose a place'))
 		wx.addEventListener('click', () => {
 			const input = h('input', { type: 'text', class: 'fsh-glance__place', placeholder: T('City, e.g. Oslo'), 'aria-label': T('Choose a place') })
 			const done = () => { input.replaceWith(wx) }
@@ -2184,9 +2187,13 @@
 			wx.replaceWith(input)
 			input.focus()
 		})
-		const row = h('div', { class: 'fsh-glance__row' }, week, wx)
-		const el = h('div', { class: 'fsh-glance', 'aria-live': 'off' }, time,
-			date, row)
+		// one card, two halves with a thin line between: time + date | weather + week
+		const el = h('div', { class: 'fsh-glance', 'aria-live': 'off' },
+			h('div', { class: 'fsh-glance__sec' }, time, date),
+			h('span', { class: 'fsh-glance__div', 'aria-hidden': 'true' }),
+			h('div', { class: 'fsh-glance__sec' },
+				h('div', { class: 'fsh-glance__big' }, wxIcon$, temp),
+				h('div', { class: 'fsh-glance__row' }, week, wx)))
 		const WS = '/ocs/v2.php/apps/weather_status/api/v1'
 		const tick = () => {
 			const n = new Date()
@@ -2200,22 +2207,21 @@
 		async function weather() {
 			try {
 				const loc = await ocs(`${WS}/location`)
-				wx.hidden = false
 				if (!loc.lat) { wx.textContent = T('Choose a place'); wx.title = T('Choose a place for the weather'); return }
 				const fc = await ocs(`${WS}/forecast`)
 				const now = fc[0]
 				const place = (loc.address || '').split(',')[0]
-				wx.replaceChildren(svg(wxPath((now.data.next_1_hours || now.data.next_6_hours || {}).summary?.symbol_code), 14),
-					h('span', {}, `${Math.round(now.data.instant.details.air_temperature)}°`))
-				wx.title = place
-				wx.title = `${place} · ${T('Change place')}`
+				wxIcon$.replaceChildren(svg(wxPath((now.data.next_1_hours || now.data.next_6_hours || {}).summary?.symbol_code), 26))
+				temp.textContent = `${Math.round(now.data.instant.details.air_temperature)}°`
+				wx.textContent = place || T('Change place')
+				wx.title = T('Change place')
 			} catch (e) { /* no weather, no problem */ }
 		}
 		tick()
 		weather()
 		setInterval(tick, 10000)
 		setInterval(() => { if (document.visibilityState === 'visible') weather() }, 15 * 60000)
-		return el
+		return [el]
 	}
 
 	function miniWeatherWidget() {
