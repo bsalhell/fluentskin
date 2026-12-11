@@ -1071,10 +1071,10 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-quote__text {
 	margin: 0; padding: 0 !important; border: 0 !important; max-width: 46em;
 	font-family: 'Times New Roman', Times, serif; font-style: italic; font-weight: 400; letter-spacing: .005em;
-	font-size: calc(clamp(15px, min(3.4cqw, 8.5cqh), 22px) * var(--fsh-quote-size, 1)); line-height: 1.4; color: var(--fsh-fg);
+	font-size: calc(clamp(17px, min(4cqw, 10cqh), 26px) * var(--fsh-quote-size, 1)); line-height: 1.4; color: var(--fsh-fg);
 	overflow: hidden; text-wrap: balance;
 }
-.fsh-quote__by { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--fsh-fg-2); }
+.fsh-quote__by { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--fsh-fg-2); }
 .fsh-quote__by::before, .fsh-quote__by::after { content: ''; width: 14px; height: 1.5px; border-radius: 1px; background: color-mix(in srgb, #8e5cd9 60%, transparent); }
 .fsh-quote__by:empty { display: none; }
 
