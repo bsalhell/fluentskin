@@ -2191,7 +2191,7 @@
 			if (!list.length) { text.textContent = T('Could not load quotes'); who.textContent = ''; return }
 			idx = ((i % list.length) + list.length) % list.length
 			const [q, a] = list[idx]
-			const put = () => { text.textContent = q; who.textContent = a ? '— ' + a : ''; fit() }
+			const put = () => { text.textContent = q; who.textContent = a || ''; fit() }
 			if (!animate) { put(); return }
 			card.classList.add('fsh-quote--out')
 			setTimeout(() => { put(); card.classList.remove('fsh-quote--out') }, 180)
@@ -2202,10 +2202,11 @@
 		const copy = toolBtn(ICON.copy, T('Copy'), async () => {
 			try { await navigator.clipboard.writeText(`«${list[idx][0]}» — ${list[idx][1]}`); toast(T('Copied')) } catch (e) { /* ignore */ }
 		})
-		const card = h('section', { class: 'fsh-card fsh-quote' },
+		// the quote centred, a large quote mark as a watermark, tools on hover
+		const card = h('section', { class: 'fsh-card fsh-quote', 'aria-label': T('Quote of the day') },
 			h('div', { class: 'fsh-quote__mark', 'aria-hidden': 'true' }, svg(ICON.quote, 28)),
-			h('figure', { class: 'fsh-quote__body' }, text, h('figcaption', {}, who)),
-			h('div', { class: 'fsh-quote__tools' }, h('span', { class: 'fsh-quote__label' }, T('Quote of the day')), next, copy))
+			h('div', { class: 'fsh-quote__top' }, next, copy),
+			h('figure', { class: 'fsh-quote__body' }, text, h('figcaption', { class: 'fsh-quote__by' }, who)))
 		text.textContent = '…'
 		loadQuotes().then((q) => { list = q; show(today()) })
 		// switch when the next 6-hour slot starts

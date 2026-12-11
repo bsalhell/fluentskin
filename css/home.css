@@ -1057,24 +1057,27 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-gallery__icon--quote { background: linear-gradient(135deg, #bf5af2, #5e5ce6); }
 .fsh-quote {
 	position: relative; display: flex; flex-direction: column; height: 100%; box-sizing: border-box;
-	padding: 18px 20px 12px !important; overflow: hidden; container-type: size;
-	background: linear-gradient(150deg, color-mix(in srgb, var(--fsh-bg) 88%, #bf5af2), var(--fsh-bg) 70%) !important;
+	padding: 18px 24px !important; overflow: hidden; container-type: size;
+	background: linear-gradient(150deg, var(--fsh-bg) 55%, color-mix(in srgb, var(--fsh-bg) 92%, #bf5af2)) !important;
 }
-.fsh-quote__mark { position: absolute; top: 10px; left: 14px; fill: #8e5cd9; opacity: .22; }
-.fsh-quote__mark svg { width: 44px; height: 44px; }
-.fsh-quote__body { flex: 1; margin: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; transition: opacity .18s, transform .18s; }
+/* big quote mark behind the text, on the right */
+.fsh-quote__mark { position: absolute; right: -2%; top: 50%; transform: translateY(-50%); fill: #8e5cd9; opacity: .08; pointer-events: none; }
+.fsh-quote__mark svg { width: min(70cqh, 45cqw); height: min(70cqh, 45cqw); }
+.fsh-quote__top { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 2px; }
+.fsh-quote__top .fsh-iconbtn { opacity: 0; transition: opacity .15s; }
+.fsh-quote:hover .fsh-quote__top .fsh-iconbtn, .fsh-quote:focus-within .fsh-quote__top .fsh-iconbtn { opacity: 1; }
+@media (hover: none) { .fsh-quote__top .fsh-iconbtn { opacity: .7; } }
+.fsh-quote__body { position: relative; flex: 1; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 0; text-align: center; transition: opacity .18s, transform .18s; }
 .fsh-quote--out .fsh-quote__body { opacity: 0; transform: translateY(4px); }
 .fsh-quote__text {
-	margin: 0; padding: 0 !important; border: 0 !important;
-	font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif; font-style: italic;
-	font-size: calc(clamp(13px, min(3cqw, 7.5cqh), 19px) * var(--fsh-quote-size, 1)); line-height: 1.45; color: var(--fsh-fg);
-	overflow: hidden; text-wrap: pretty;
+	margin: 0; padding: 0 !important; border: 0 !important; max-width: 46em;
+	font-family: 'Times New Roman', Times, serif; font-style: italic; font-weight: 400; letter-spacing: .005em;
+	font-size: calc(clamp(15px, min(3.4cqw, 8.5cqh), 22px) * var(--fsh-quote-size, 1)); line-height: 1.4; color: var(--fsh-fg);
+	overflow: hidden; text-wrap: balance;
 }
-.fsh-quote__who { font-size: 13px; font-weight: 600; color: var(--fsh-fg-2); }
-.fsh-quote__tools { display: flex; align-items: center; gap: 2px; margin-top: 6px; }
-.fsh-quote__label { flex: 1; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fsh-fg-3); }
-.fsh-quote__tools .fsh-iconbtn { opacity: .55; transition: opacity .15s; }
-.fsh-quote:hover .fsh-quote__tools .fsh-iconbtn { opacity: 1; }
+.fsh-quote__by { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--fsh-fg-2); }
+.fsh-quote__by::before, .fsh-quote__by::after { content: ''; width: 14px; height: 1.5px; border-radius: 1px; background: color-mix(in srgb, #8e5cd9 60%, transparent); }
+.fsh-quote__by:empty { display: none; }
 
 /* Time and date | weather and week: one card at the end of the create bar,
    no taller than the create buttons next to it */
