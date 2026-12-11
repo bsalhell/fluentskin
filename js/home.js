@@ -69,7 +69,7 @@
 		'Arrange': 'Ordne',
 		'Reset layout': 'Tilbakestill oppsett',
 		'Drag a title to move, drag the corner to resize': 'Dra i tittelen for å flytte, dra i hjørnet for å endre størrelse',
-		'Drag to move · corner to resize · arrows slide up to a neighbour, then past it · × removes': 'Dra for å flytte · hjørnet endrer størrelse · pilene skyver inntil naboen, og så forbi · × fjerner',
+		'Drag to move · corner to resize · arrows slide up to a neighbour, then past it · × removes': 'Dra for å flytte · hjørnene endrer størrelse · pilene skyver inntil naboen, og så forbi · × fjerner',
 		'Resize': 'Endre størrelse',
 		'Background': 'Bakgrunn',
 		'None': 'Ingen',
@@ -2785,7 +2785,8 @@
 					apply()
 					save()
 				})
-				const grip = h('button', { class: 'fsh-tile__resize', type: 'button', title: T('Resize'), 'aria-label': T('Resize') })
+				// a resize handle in every corner
+				const grip = ['se', 'sw', 'ne', 'nw'].map((c) => h('button', { class: `fsh-tile__resize fsh-tile__resize--${c}`, type: 'button', 'data-corner': c, title: T('Resize'), 'aria-label': T('Resize') }))
 				const ctl = (cls, label, glyph, fn) => {
 					const b = h('button', { class: `fsh-tile__ctl ${cls}`, type: 'button', title: T(label), 'aria-label': T(label) }, glyph)
 					b.addEventListener('pointerdown', (e) => e.stopPropagation())
@@ -2799,7 +2800,7 @@
 					ctl('fsh-tile__ctl--d', 'Move down', '›', () => jump(id, 0, 1)),
 				]
 				if (id !== 'recent') controls.push(ctl('fsh-tile__ctl--x', 'Remove widget', '×', () => api.onRemove && api.onRemove(id)))
-				t.append(card, grip, ...controls)
+				t.append(card, ...grip, ...controls)
 				tiles.set(id, t)
 				wire(t, id, grip)
 			} else {
@@ -2893,19 +2894,21 @@
 				e.preventDefault()
 				drag(e, t, id, 'move')
 			})
-			// Resize: drag the corner
-			grip.addEventListener('pointerdown', (e) => {
-				if (!editing || e.button !== 0) return
-				e.preventDefault()
-				e.stopPropagation()
-				drag(e, t, id, 'resize')
-			})
+			// Resize: drag any corner
+			for (const g of grip) {
+				g.addEventListener('pointerdown', (e) => {
+					if (!editing || e.button !== 0) return
+					e.preventDefault()
+					e.stopPropagation()
+					drag(e, t, id, 'resize', g.dataset.corner)
+				})
+			}
 		}
 
 		// Dragging is only a preview: the tile follows the pointer, a shadow shows
 		// where it will land and the others make room. Nothing is saved until you
 		// let go; Escape puts everything back.
-		function drag(e, t, id, mode) {
+		function drag(e, t, id, mode, corner = 'se') {
 			const start = { ...pos[id] }
 			const before = Object.fromEntries(order.map((o) => [o, { ...pos[o] }]))
 			const sx = e.clientX
@@ -2959,9 +2962,23 @@
 					target = { ...start, x: Math.max(0, Math.min(COLS - start.w, Math.round(start.x + dx / P.x))), y: Math.max(0, Math.round(start.y + dy / P.y)) }
 					t.style.transform = `translate(${dx}px, ${dy}px)`
 				} else {
-					target = { ...start, w: Math.max(MIN.w, Math.min(COLS - start.x, Math.round(start.w + dx / P.x))), h: Math.max(MIN.h, Math.round(start.h + dy / P.y)) }
-					t.style.gridColumn = `${start.x + 1} / span ${target.w}`
-					t.style.gridRow = `${start.y + 1} / span ${target.h}`
+					// the opposite corner stays put
+					const cx = Math.round(dx / P.x), cy = Math.round(dy / P.y)
+					target = { ...start }
+					if (corner.includes('e')) target.w = Math.max(MIN.w, Math.min(COLS - start.x, start.w + cx))
+					else {
+						const right = start.x + start.w
+						target.x = Math.max(0, Math.min(right - MIN.w, start.x + cx))
+						target.w = right - target.x
+					}
+					if (corner.includes('s')) target.h = Math.max(MIN.h, start.h + cy)
+					else {
+						const bottom = start.y + start.h
+						target.y = Math.max(0, Math.min(bottom - MIN.h, start.y + cy))
+						target.h = bottom - target.y
+					}
+					t.style.gridColumn = `${target.x + 1} / span ${target.w}`
+					t.style.gridRow = `${target.y + 1} / span ${target.h}`
 				}
 				const key = JSON.stringify(target)
 				if (key === last) return

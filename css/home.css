@@ -1261,3 +1261,11 @@ button.fsh-switch {
 	font-weight: 600 !important; cursor: pointer;
 }
 button.fsh-switch:hover { filter: brightness(1.08); }
+
+/* resize handles in all four corners: the stripes point into each corner */
+.fsh-board--edit .fsh-tile__resize--sw { right: auto; left: 8px; cursor: nesw-resize; transform: scaleX(-1); }
+.fsh-board--edit .fsh-tile__resize--ne { bottom: auto; top: 8px; cursor: nesw-resize; transform: scaleY(-1); }
+.fsh-board--edit .fsh-tile__resize--nw { right: auto; bottom: auto; left: 8px; top: 8px; cursor: nwse-resize; transform: scale(-1, -1); }
+/* the remove badge sits half outside the top-left corner so it never covers that resize handle */
+.fsh-board--edit .fsh-tile__ctl--x { left: -6px; top: -6px; z-index: 4; }
+.fsh-board--edit .fsh-tile__resize { z-index: 3; }
