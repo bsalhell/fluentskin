@@ -202,7 +202,10 @@
 
 	function createBar(creators) {
 		const seen = new Set()
-		const buttons = creators
+		const ORDER = ['Document', 'Spreadsheet', 'Presentation', 'Whiteboard', 'Text']
+		const rank = (c) => { const i = ORDER.indexOf(CREATE_STYLE[c.extension]?.label); return i < 0 ? 99 : i }
+		const buttons = [...creators]
+			.sort((x, y) => rank(x) - rank(y))
 			.filter((c) => CREATE_STYLE[c.extension] && !seen.has(CREATE_STYLE[c.extension].label) && seen.add(CREATE_STYLE[c.extension].label))
 			.map((c) => {
 				const st = CREATE_STYLE[c.extension]
