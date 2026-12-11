@@ -184,7 +184,7 @@
 		return r.ok
 	}
 
-	async function createFile(creator, label) {
+	async function createFile(creator, label, tab) {
 		const base = `New ${label.toLowerCase()}`
 		let path = `/${base}${creator.extension}`
 		for (let i = 2; await davExists(path) && i < 100; i++) path = `/${base} (${i})${creator.extension}`
@@ -195,7 +195,9 @@
 		})
 		const id = file.fileid || file.id
 		// The permalink lets the server pick the folder and the default editor
-		location.href = `${root}/index.php/f/${id}`
+		const url = `${root}/index.php/f/${id}`
+		if (tab && !tab.closed) tab.location.href = url
+		else location.href = url
 	}
 
 	function createBar(creators) {
@@ -210,10 +212,17 @@
 				btn.addEventListener('click', async () => {
 					btn.disabled = true
 					btn.classList.add('fsh-busy')
-					try { await createFile(c, st.label) } catch (e) {
+					// Open the tab during the click itself, or browsers block it as a pop-up
+					const tab = window.open('', '_blank')
+					try {
+						await createFile(c, st.label, tab)
+						toast(`${st.label} opened in a new tab`)
+					} catch (e) {
+						if (tab) tab.close()
+						toast(`Could not create ${st.label.toLowerCase()}`)
+					} finally {
 						btn.disabled = false
 						btn.classList.remove('fsh-busy')
-						toast(`Could not create ${st.label.toLowerCase()}`)
 					}
 				})
 				return btn
