@@ -1275,11 +1275,10 @@ button.fsh-switch:hover { filter: brightness(1.08); }
 	/* greeting on its own line, the tools in one row that scrolls sideways */
 	.fsh-hero { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 14px; }
 	.fsh-hero h1 { font-size: 24px; line-height: 30px; }
-	.fsh-hero__tools { gap: 14px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
-	.fsh-hero__tools::-webkit-scrollbar { display: none; }
-	.fsh-hero__tools > * { flex: none; }
+	.fsh-hero__tools { gap: 12px; }
 	/* arranging and full width make no sense on a phone (cards stack) */
 	.fsh-hero__tools .fsh-arrange, .fsh-hero__tools .fsh-wide { display: none !important; }
+	.fsh-hero__tools .fsh-more { margin-left: auto; }
 
 	/* create buttons in a tidy two-column grid; upload and the clock card full width */
 	.fsh-createbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
@@ -1304,3 +1303,34 @@ button.fsh-switch:hover { filter: brightness(1.08); }
 	.fsh-tile[data-id="recent"] th:nth-child(4), .fsh-tile[data-id="recent"] .fsh-size { display: none; }
 	.fsh-tile[data-id="recent"] .fsh-when { white-space: nowrap; text-align: right; }
 }
+
+/* ---------- hero tools: icon buttons and the "…" menu ---------- */
+.fsh-hero__tools { gap: 12px; }
+.fsh-iconbtn {
+	display: inline-flex !important; align-items: center; justify-content: center;
+	width: 32px; height: 32px; min-width: 32px !important; min-height: 0 !important; padding: 0 !important;
+	border: 0 !important; border-radius: 50% !important; cursor: pointer;
+	background: transparent !important; color: var(--fsh-fg-2) !important;
+}
+.fsh-iconbtn svg { flex: none; fill: currentColor; }
+.fsh-iconbtn:hover, .fsh-iconbtn[aria-expanded="true"] { background: color-mix(in srgb, var(--fsh-fg) 8%, transparent) !important; color: var(--fsh-fg) !important; }
+.fsh-arrange[aria-pressed="true"] { background: var(--fsh-brand) !important; color: #fff !important; }
+.fsh-more { position: relative; display: flex; }
+.fsh-more > .fsh-bgpick { position: absolute; right: 0; top: 100%; width: 0; height: 0; }
+.fsh-more > .fsh-bgpick > .fsh-link { display: none !important; }
+.fsh-more > .fsh-bgpick > .fsh-bgpick__pop { top: 8px; }
+.fsh-more__pop {
+	position: absolute; right: 0; top: calc(100% + 8px); z-index: 50;
+	display: flex; flex-direction: column; min-width: 200px; padding: 6px;
+	background: var(--fsh-bg); border-radius: 12px;
+	box-shadow: 0 0 2px rgba(0, 0, 0, .12), 0 12px 32px rgba(0, 0, 0, .16);
+}
+.fsh-more__pop[hidden] { display: none; }
+.fsh-more__item {
+	display: flex !important; align-items: center; gap: 10px; width: 100%;
+	min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 9px 10px !important;
+	border: 0 !important; border-radius: 8px !important; background: transparent !important;
+	color: var(--fsh-fg) !important; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer;
+}
+.fsh-more__item:hover { background: color-mix(in srgb, var(--fsh-fg) 7%, transparent) !important; }
+.fsh-more__item.fsh-wide { justify-content: space-between; flex-direction: row-reverse; }

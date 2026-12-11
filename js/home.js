@@ -195,6 +195,7 @@
 		'World clock': 'Verdensklokke',
 		'Time, date and other time zones': 'Tid, dato og andre tidssoner',
 		'Full width': 'Full bredde',
+		'More': 'Mer',
 		'Use the whole width of the window': 'Bruk hele bredden av vinduet',
 		'Small widgets': 'Små widgeter',
 		'Clock': 'Klokke',
@@ -3111,17 +3112,20 @@
 		}
 
 		// Arrange mode: move and resize the widgets
-		const arrange = h('button', { class: 'fsh-link fsh-arrange', type: 'button' }, T('Arrange'))
+		const arrange = h('button', { class: 'fsh-iconbtn fsh-arrange', type: 'button', 'aria-pressed': 'false', title: T('Arrange'), 'aria-label': T('Arrange') }, svg('M20.7 7.04a1 1 0 0 0 0-1.41l-2.33-2.33a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.82-1.84ZM3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Z', 18))
 		arrange.addEventListener('click', () => {
 			const on = !grid.el.classList.contains('fsh-board--edit')
 			grid.setEditing(on)
-			arrange.textContent = on ? T('Done') : T('Arrange')
+			arrange.setAttribute('aria-pressed', String(on))
+			arrange.title = on ? T('Done') : T('Arrange')
+			arrange.setAttribute('aria-label', arrange.title)
+			arrange.replaceChildren(svg(on ? 'M9 16.17 5.53 12.7a1 1 0 0 0-1.41 1.41l4.18 4.18a1 1 0 0 0 1.41 0L20.29 7.71a1 1 0 0 0-1.41-1.41L9 16.17Z' : 'M20.7 7.04a1 1 0 0 0 0-1.41l-2.33-2.33a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.82-1.84ZM3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Z', 18))
 		})
 
 		const customize = h('button', { class: 'fsh-link', type: 'button' }, T('Customize'))
 		customize.addEventListener('click', () => board.customize())
 		// Full width: the grid fills the window instead of a centred column
-		const wide = h('button', { class: 'fsh-link fsh-wide', type: 'button', role: 'switch', title: T('Use the whole width of the window') },
+		const wide = h('button', { class: 'fsh-more__item fsh-wide', type: 'button', role: 'switch', title: T('Use the whole width of the window') },
 			h('span', { class: 'fsh-wide__track' }, h('span', { class: 'fsh-wide__knob' })), T('Full width'))
 		const applyWide = () => {
 			wide.setAttribute('aria-checked', String(!!PREFS.wide))
@@ -3131,15 +3135,28 @@
 		applyBackground()
 		matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyBackground)
 
-		const classic = h('button', { class: 'fsh-link', type: 'button' }, T('Classic dashboard'))
+		const classic = h('button', { class: 'fsh-more__item', type: 'button', role: 'menuitem' }, T('Classic dashboard'))
 		classic.addEventListener('click', () => { localStorage.setItem('fs-home', 'off'); location.reload() })
+
+		// The rest goes in a small "…" menu: background, full width, classic dashboard
+		const bg = backgroundPicker()
+		const bgBtn = bg.querySelector('button')
+		const moreBtn = h('button', { class: 'fsh-iconbtn', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', title: T('More'), 'aria-label': T('More') }, svg('M6 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z', 18))
+		const bgItem = h('button', { class: 'fsh-more__item', type: 'button', role: 'menuitem' }, T('Background'))
+		const menu = h('div', { class: 'fsh-more__pop', role: 'menu', hidden: true }, bgItem, wide, classic)
+		const more = h('div', { class: 'fsh-more' }, moreBtn, menu, bg)
+		const showMenu = (on) => { menu.hidden = !on; moreBtn.setAttribute('aria-expanded', String(on)) }
+		moreBtn.addEventListener('click', (e) => { e.stopPropagation(); showMenu(menu.hidden) })
+		bgItem.addEventListener('click', (e) => { e.stopPropagation(); showMenu(false); bgBtn.click() })
+		document.addEventListener('click', (e) => { if (!more.contains(e.target)) showMenu(false) })
+		document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showMenu(false) })
 
 		const home = h('main', { id: 'fs-home', class: 'fsh' },
 			h('header', { class: 'fsh-hero' },
 				h('div', {},
 					h('h1', {}, greeting()),
 					h('p', { class: 'fsh-date' }, now.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))),
-				h('div', { class: 'fsh-hero__tools' }, layoutMenu(board, grid), arrange, widgetMenu(board), backgroundPicker(), wide, classic)),
+				h('div', { class: 'fsh-hero__tools' }, layoutMenu(board, grid), widgetMenu(board), more, arrange)),
 			h('div', { class: 'fsh-createbar-slot' }),
 			grid.hint,
 			grid.el)
