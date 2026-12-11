@@ -152,7 +152,7 @@
 		'Arrange Home the way you like it, then save it here to switch back any time.': 'Ordne Home slik du vil ha det, og lagre det her. Da kan du bytte tilbake når som helst.',
 		'Delete': 'Slett',
 		'Workday': 'Arbeidsdag',
-		'Files, today at a glance, to-dos, a note and email': 'Filer, dagen på et blikk, gjøremål, huskelapp og e-post',
+		'Files, today at a glance, to-dos, a note, email and a quote': 'Filer, dagen på et blikk, gjøremål, huskelapp, e-post og sitat',
 		'Projects': 'Prosjekter',
 		'Deck cards and tasks up front, with a focus timer': 'Deck-kort og oppgaver i front, med fokustidtaker',
 		'Overview': 'Oversikt',
@@ -2413,12 +2413,12 @@
 	// [id, x, y, w, h]. App widgets that are not installed are skipped.
 	const PRESETS = [
 		{
-			id: 'workday', name: 'Workday', desc: 'Files, today at a glance, to-dos, a note and email',
+			id: 'workday', name: 'Workday', desc: 'Files, today at a glance, to-dos, a note, email and a quote',
 			tiles: [
 				['recent', 0, 0, 21, 110],
 				['fs-date', 21, 0, 4, 16], ['fs-week', 25, 0, 4, 16], ['fs-analog', 29, 0, 4, 16],
 				['fs-month', 21, 16, 12, 40], ['fs-todo', 21, 56, 12, 54],
-				['fs-note', 33, 0, 15, 42], ['mail', 33, 42, 15, 68],
+				['fs-note', 33, 0, 15, 36], ['mail', 33, 36, 15, 43], ['fs-quote', 33, 92, 13, 20],
 			],
 		},
 		{
