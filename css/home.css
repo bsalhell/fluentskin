@@ -356,3 +356,12 @@ body[data-themes*="dark"] .fsh-card__img { filter: invert(1); }
 .fsh-borrowed { padding: 0 8px 8px; max-height: 420px; overflow: auto; }
 .fsh-borrowed:empty { display: none; }
 .fsh-card__cls { background-size: 18px; background-position: center; background-repeat: no-repeat; min-width: 18px; }
+
+/* The white surface grows with Home instead of stopping at one screen height
+   (#content is a flex container, so its child would otherwise be stretched
+   to exactly the window height) */
+body.fs-home-active #app-content-vue {
+	height: auto !important;
+	min-height: 100% !important;
+	align-self: flex-start !important;
+}
