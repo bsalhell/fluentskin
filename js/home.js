@@ -80,6 +80,12 @@
 		'Colour': 'Farge',
 		'Strength': 'Styrke',
 		'Widgets': 'Widgeter',
+		'From your apps': 'Fra appene dine',
+		'Remove widget': 'Fjern widget',
+		'Move left': 'Flytt til venstre',
+		'Move right': 'Flytt til høyre',
+		'Move up': 'Flytt opp',
+		'Move down': 'Flytt ned',
 		'Analog clock': 'Analog klokke',
 		'A classic clock face': 'En klassisk urskive',
 		'Digital clock': 'Digital klokke',
@@ -709,6 +715,7 @@
 	function widgetBoard(grid) {
 		const cards = new Map()
 		let widgets = {}
+		let layout = []
 
 		async function load() {
 			try {
@@ -717,7 +724,8 @@
 					ocs('/ocs/v2.php/apps/dashboard/api/v3/layout'),
 				])
 				widgets = ws
-				return lay.layout || []
+				layout = lay.layout || []
+				return layout
 			} catch (e) {
 				return ['calendar', 'spreed', 'mail', 'deck']
 			}
@@ -770,7 +778,36 @@
 			obs.observe(document.body, { childList: true, subtree: false })
 		}
 
-		const api = { render, customize, refreshAll: () => cards.forEach((c) => c.refresh && c.refresh()) }
+		// Nextcloud widgets: saved in the dashboard's own layout, so the classic view agrees
+		async function saveLayout(next) {
+			layout = next
+			await fetch(`${root}/ocs/v2.php/apps/dashboard/api/v3/layout`, {
+				method: 'POST',
+				headers: { ...OCS, requesttoken: token(), 'Content-Type': 'application/json' },
+				body: JSON.stringify({ layout: next }),
+			}).catch(() => {})
+		}
+		const isOn = (id) => (HELPERS[id] ? (PREFS.helpers || []).includes(id)
+			: id === 'mail' ? layout.includes('mail') || layout.includes('mail-unread') : layout.includes(id))
+		async function toggle(id, on) {
+			if (HELPERS[id]) {
+				const list = (PREFS.helpers || []).filter((x) => x !== id)
+				PREFS.helpers = on ? [...list, id] : list
+				if (!on && PREFS.items[id]) delete PREFS.items[id]
+				savePrefs()
+			} else {
+				const gone = id === 'mail' ? ['mail', 'mail-unread'] : [id]
+				const next = layout.filter((x) => !gone.includes(x))
+				await saveLayout(on ? [...next, id] : next)
+			}
+			render()
+		}
+		// Everything that can be added, for the one Widgets menu
+		const available = () => Object.values(widgets)
+			.filter((w) => !SKIP.has(w.id) && w.id !== 'mail-unread')
+			.sort((a, b) => (a.order || 0) - (b.order || 0))
+
+		const api = { render, customize, toggle, isOn, available, refreshAll: () => cards.forEach((c) => c.refresh && c.refresh()) }
 		return api
 	}
 
@@ -1482,28 +1519,33 @@
 	}
 
 	// Gallery: add and remove helper widgets
-	function helperGallery(onChange) {
+	// One Widgets menu: Home's own small widgets and the widgets from installed apps
+	function widgetMenu(board) {
 		const wrap = h('div', { class: 'fsh-bgpick' })
 		const btn = h('button', { class: 'fsh-link', type: 'button', 'aria-haspopup': 'true' }, T('Widgets'))
 		const pop = h('div', { class: 'fsh-bgpick__pop fsh-gallery', hidden: true })
+		const item = (id, iconEl, name, desc) => {
+			const active = board.isOn(id)
+			const b = h('button', { class: 'fsh-gallery__item', type: 'button', 'aria-pressed': String(active) },
+				iconEl,
+				h('span', { class: 'fsh-gallery__text' }, h('strong', {}, name), desc ? h('span', {}, desc) : null),
+				h('span', { class: 'fsh-gallery__state' }, active ? '✓' : '+'))
+			b.addEventListener('click', async (e) => {
+				e.stopPropagation()
+				b.disabled = true
+				await board.toggle(id, !active)
+				draw()
+			})
+			return b
+		}
 		function draw() {
-			const on = PREFS.helpers || []
-			pop.replaceChildren(h('div', { class: 'fsh-gallery__title' }, T('Small widgets')), ...Object.entries(HELPERS).map(([id, def]) => {
-				const active = on.includes(id)
-				const b = h('button', { class: 'fsh-gallery__item', type: 'button', 'aria-pressed': String(active) },
-					h('span', { class: `fsh-gallery__icon fsh-gallery__icon--${def.icon}` }, svg(ICON[def.icon], 20)),
-					h('span', { class: 'fsh-gallery__text' }, h('strong', {}, T(def.name)), h('span', {}, T(def.desc))),
-					h('span', { class: 'fsh-gallery__state' }, active ? '✓' : '+'))
-				b.addEventListener('click', (e) => {
-					e.stopPropagation()
-					const list = PREFS.helpers || []
-					PREFS.helpers = active ? list.filter((x) => x !== id) : [...list, id]
-					savePrefs()
-					draw()
-					onChange()
-				})
-				return b
-			}))
+			const apps = board.available()
+			pop.replaceChildren(
+				h('div', { class: 'fsh-gallery__title' }, T('Small widgets')),
+				...Object.entries(HELPERS).map(([id, def]) => item(id,
+					h('span', { class: `fsh-gallery__icon fsh-gallery__icon--${def.icon}` }, svg(ICON[def.icon], 20)), T(def.name), T(def.desc))),
+				apps.length ? h('div', { class: 'fsh-gallery__title fsh-gallery__title--sep' }, T('From your apps')) : null,
+				...apps.map((w) => item(w.id, h('span', { class: 'fsh-gallery__icon fsh-gallery__icon--app' }, widgetIcon(w)), w.title, '')))
 		}
 		btn.addEventListener('click', (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; draw() })
 		document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) pop.hidden = true })
@@ -1579,13 +1621,56 @@
 			if (!t) {
 				t = h('div', { class: 'fsh-tile', 'data-id': id })
 				const grip = h('button', { class: 'fsh-tile__resize', type: 'button', title: T('Resize'), 'aria-label': T('Resize') })
-				t.append(card, grip)
+				const ctl = (cls, label, glyph, fn) => {
+					const b = h('button', { class: `fsh-tile__ctl ${cls}`, type: 'button', title: T(label), 'aria-label': T(label) }, glyph)
+					b.addEventListener('pointerdown', (e) => e.stopPropagation())
+					b.addEventListener('click', (e) => { e.stopPropagation(); fn() })
+					return b
+				}
+				const controls = [
+					ctl('fsh-tile__ctl--l', 'Move left', '‹', () => jump(id, -1, 0)),
+					ctl('fsh-tile__ctl--r', 'Move right', '›', () => jump(id, 1, 0)),
+					ctl('fsh-tile__ctl--u', 'Move up', '‹', () => jump(id, 0, -1)),
+					ctl('fsh-tile__ctl--d', 'Move down', '›', () => jump(id, 0, 1)),
+				]
+				if (id !== 'recent') controls.push(ctl('fsh-tile__ctl--x', 'Remove widget', '×', () => api.onRemove && api.onRemove(id)))
+				t.append(card, grip, ...controls)
 				tiles.set(id, t)
 				wire(t, id, grip)
 			} else {
 				t.replaceChild(card, t.firstElementChild)
 			}
 			return t
+		}
+
+		// Jump over the nearest neighbour in a direction (or to the edge if there is none)
+		function jump(id, dx, dy) {
+			const p = pos[id]
+			const others = order.filter((o) => o !== id && pos[o]).map((o) => pos[o])
+			const sideBySide = (q) => q.y < p.y + p.h && p.y < q.y + q.h
+			const stacked = (q) => q.x < p.x + p.w && p.x < q.x + q.w
+			if (dx) {
+				const row = others.filter(sideBySide)
+				const n = dx < 0
+					? row.filter((q) => q.x + q.w <= p.x).sort((a, b) => b.x + b.w - (a.x + a.w))[0]
+					: row.filter((q) => q.x >= p.x + p.w).sort((a, b) => a.x - b.x)[0]
+				p.x = !n ? (dx < 0 ? 0 : COLS - p.w) : dx < 0 ? Math.max(0, n.x - p.w) : Math.min(COLS - p.w, n.x + n.w)
+			} else {
+				const col = others.filter(stacked)
+				const n = dy < 0
+					? col.filter((q) => q.y + q.h <= p.y).sort((a, b) => b.y + b.h - (a.y + a.h))[0]
+					: col.filter((q) => q.y >= p.y + p.h).sort((a, b) => a.y - b.y)[0]
+				if (dy < 0) p.y = n ? Math.max(0, n.y) : 0 // take its place; it moves down below
+				else if (n) {
+					// swap: the neighbour moves up into our spot, we go below it
+					const top = p.y
+					n.y = top
+					p.y = top + n.h
+				}
+			}
+			settle(id)
+			apply()
+			save()
 		}
 
 		function pitch() {
@@ -1653,9 +1738,10 @@
 			t.addEventListener('pointercancel', up)
 		}
 
-		return {
+		const api = {
 			el,
 			hint,
+			onRemove: null,
 			setCards(list) {
 				order = list.map(([id]) => id)
 				list.forEach(([id, card], i) => {
@@ -1679,6 +1765,7 @@
 				save()
 			},
 		}
+		return api
 	}
 
 	/* ---------- misc ---------- */
@@ -1715,6 +1802,7 @@
 		const grid = gridBoard()
 		const recent = recentWidget()
 		const board = widgetBoard(grid)
+		grid.onRemove = (id) => board.toggle(id, false)
 		board.recent = recent
 		board.render()
 
@@ -1750,7 +1838,7 @@
 				h('div', {},
 					h('h1', {}, greeting()),
 					h('p', { class: 'fsh-date' }, now.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))),
-				h('div', { class: 'fsh-hero__tools' }, reset, arrange, helperGallery(() => board.render()), backgroundPicker(), wide, customize, classic)),
+				h('div', { class: 'fsh-hero__tools' }, reset, arrange, widgetMenu(board), backgroundPicker(), wide, classic)),
 			h('div', { class: 'fsh-createbar-slot' }),
 			grid.hint,
 			grid.el)
