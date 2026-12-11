@@ -1884,14 +1884,50 @@
 			}
 		}
 
-		function apply() {
+		// Put tiles in their cells. Tiles that move glide there (FLIP animation);
+		// `skip` is the tile being dragged, which follows the pointer instead.
+		function apply(skip) {
+			const animate = el.isConnected && !matchMedia('(prefers-reduced-motion: reduce)').matches
+			const old = new Map()
+			if (animate) for (const id of order) if (id !== skip) old.set(id, tiles.get(id).getBoundingClientRect())
 			for (const id of order) {
+				if (id === skip) continue
 				const t = tiles.get(id)
 				const p = pos[id]
 				t.style.gridColumn = `${p.x + 1} / span ${p.w}`
 				t.style.gridRow = `${p.y + 1} / span ${p.h}`
 				t.style.order = String(p.y * COLS + p.x) // reading order on small screens
 			}
+			if (!animate) return
+			for (const [id, r0] of old) {
+				const t = tiles.get(id)
+				const r1 = t.getBoundingClientRect()
+				const dx = r0.left - r1.left
+				const dy = r0.top - r1.top
+				if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
+				t.getAnimations().forEach((a) => a.cancel())
+				t.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' })
+			}
+		}
+
+		// Nearest free spot for a tile that has to make room (same row first, then close by)
+		function nearestSpot(q, avoid) {
+			let best = null
+			let cost = Infinity
+			const floor = Math.max(q.y, ...avoid.map((a) => a.y + a.h)) // always free below everything
+			for (let y = Math.max(0, q.y - 40); y <= floor; y++) {
+				const dyc = Math.abs(y - q.y) * 1.6
+				if (dyc >= cost) { if (y > q.y) break; else continue }
+				for (let x = 0; x + q.w <= COLS; x++) {
+					const c = dyc + Math.abs(x - q.x) + (y < q.y ? 4 : 0)
+					if (c >= cost) continue
+					const r = { x, y, w: q.w, h: q.h }
+					if (avoid.some((a) => overlaps(r, a))) continue
+					best = r
+					cost = c
+				}
+			}
+			return best
 		}
 
 		function save() {
@@ -2024,66 +2060,101 @@
 			})
 		}
 
+		// Dragging is only a preview: the tile follows the pointer, a shadow shows
+		// where it will land and the others make room. Nothing is saved until you
+		// let go; Escape puts everything back.
 		function drag(e, t, id, mode) {
 			const start = { ...pos[id] }
 			const before = Object.fromEntries(order.map((o) => [o, { ...pos[o] }]))
 			const sx = e.clientX
 			const sy = e.clientY
 			const P = pitch()
+			const ghost = h('div', { class: 'fsh-ghost', hidden: true })
+			el.appendChild(ghost)
 			t.classList.add('fsh-tile--drag')
 			t.setPointerCapture(e.pointerId)
+			let last = ''
+			const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+
+			function layout(target) {
+				// everyone starts from where they were before the drag
+				for (const o of order) Object.assign(pos[o], before[o])
+				const p = pos[id]
+				Object.assign(p, target)
+				const others = order.filter((o) => o !== id)
+				// Mostly over one tile in the same row or column: swap neatly
+				let best = null
+				let bestA = 0
+				for (const o of others) { const a = area(p, pos[o]); if (a > bestA) { bestA = a; best = o } }
+				if (mode === 'move' && best && bestA >= 0.4 * Math.min(p.w * p.h, pos[best].w * pos[best].h)) {
+					const n = pos[best]
+					Object.assign(p, { x: start.x, y: start.y })
+					if (p.y < n.y + n.h && n.y < p.y + p.h) swapAlong(p, n, 'x')
+					else if (p.x < n.x + n.w && n.x < p.x + p.w) swapAlong(p, n, 'y')
+					else if (Math.max(p.w * p.h, n.w * n.h) <= 2 * Math.min(p.w * p.h, n.w * n.h)) {
+						// similar size, diagonal: trade places
+						const ox = n.x, oy = n.y
+						n.x = Math.min(COLS - n.w, start.x); n.y = start.y
+						p.x = Math.min(COLS - p.w, ox); p.y = oy
+					} else Object.assign(p, target) // very different sizes: stay where dropped
+				}
+				// Anything still in the way moves to the nearest free spot (not a chain reaction)
+				const hit = others.filter((o) => overlaps(p, pos[o]))
+					.sort((a, b) => Math.abs(pos[a].y - p.y) - Math.abs(pos[b].y - p.y))
+				for (const o of hit) {
+					const avoid = [p, ...others.filter((q) => q !== o).map((q) => pos[q])]
+					const spot = nearestSpot(pos[o], avoid)
+					if (spot) Object.assign(pos[o], spot)
+				}
+				settle(id) // safety net: never leave an overlap
+			}
+
 			const move = (ev) => {
 				const dx = ev.clientX - sx
 				const dy = ev.clientY - sy
-				const p = pos[id]
+				let target
 				if (mode === 'move') {
-					p.x = Math.max(0, Math.min(COLS - p.w, Math.round(start.x + dx / P.x)))
-					p.y = Math.max(0, Math.round(start.y + dy / P.y))
-					// follow the pointer smoothly between snaps
-					t.style.transform = `translate(${dx - (p.x - start.x) * P.x}px, ${dy - (p.y - start.y) * P.y}px)`
+					target = { ...start, x: Math.max(0, Math.min(COLS - start.w, Math.round(start.x + dx / P.x))), y: Math.max(0, Math.round(start.y + dy / P.y)) }
+					t.style.transform = `translate(${dx}px, ${dy}px)`
 				} else {
-					p.w = Math.max(MIN.w, Math.min(COLS - p.x, Math.round(start.w + dx / P.x)))
-					p.h = Math.max(MIN.h, Math.round(start.h + dy / P.y))
+					target = { ...start, w: Math.max(MIN.w, Math.min(COLS - start.x, Math.round(start.w + dx / P.x))), h: Math.max(MIN.h, Math.round(start.h + dy / P.y)) }
+					t.style.gridColumn = `${start.x + 1} / span ${target.w}`
+					t.style.gridRow = `${start.y + 1} / span ${target.h}`
 				}
-				// others return to their spot from before the drag, then make room
-				for (const o of order) if (o !== id) Object.assign(pos[o], before[o])
-				if (mode === 'move') {
-					// Dropping onto another tile swaps the two neatly (like the arrows);
-					// only a small overlap is treated as free placement
-					const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
-					let best = null
-					let bestA = 0
-					for (const o of order) {
-						if (o === id) continue
-						const a = area(p, pos[o])
-						if (a > bestA) { bestA = a; best = o }
-					}
-					if (best && bestA >= 0.3 * Math.min(p.w * p.h, pos[best].w * pos[best].h)) {
-						const n = pos[best]
-						Object.assign(p, { x: start.x, y: start.y })
-						if (p.y < n.y + n.h && n.y < p.y + p.h) swapAlong(p, n, 'x')
-						else if (p.x < n.x + n.w && n.x < p.x + p.w) swapAlong(p, n, 'y')
-						else { const ox = n.x, oy = n.y; n.x = Math.min(COLS - n.w, start.x); n.y = start.y; p.x = Math.min(COLS - p.w, ox); p.y = oy }
-						t.classList.toggle('fsh-tile--swap', true)
-					} else t.classList.toggle('fsh-tile--swap', false)
-				}
-				settle(id)
-				apply()
+				const key = JSON.stringify(target)
+				if (key === last) return
+				last = key
+				layout(target)
+				const p = pos[id]
+				ghost.hidden = false
+				ghost.style.gridColumn = `${p.x + 1} / span ${p.w}`
+				ghost.style.gridRow = `${p.y + 1} / span ${p.h}`
+				apply(id)
 			}
-			const up = () => {
+			function finish(commit) {
 				t.releasePointerCapture(e.pointerId)
 				t.removeEventListener('pointermove', move)
 				t.removeEventListener('pointerup', up)
-				t.removeEventListener('pointercancel', up)
-				t.classList.remove('fsh-tile--drag', 'fsh-tile--swap')
+				t.removeEventListener('pointercancel', cancel)
+				document.removeEventListener('keydown', onKey, true)
+				if (!commit) for (const o of order) Object.assign(pos[o], before[o])
+				// glide from where it was let go into its cell
+				const from = t.getBoundingClientRect()
+				ghost.remove()
+				t.classList.remove('fsh-tile--drag')
 				t.style.transform = ''
-				settle(id)
 				apply()
-				save()
+				const to = t.getBoundingClientRect()
+				if (mode === 'move') t.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2, .8, .2, 1)' })
+				if (commit && JSON.stringify(before) !== JSON.stringify(Object.fromEntries(order.map((o) => [o, pos[o]])))) save()
 			}
+			const up = () => finish(true)
+			const cancel = () => finish(false)
+			const onKey = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); finish(false) } }
 			t.addEventListener('pointermove', move)
 			t.addEventListener('pointerup', up)
-			t.addEventListener('pointercancel', up)
+			t.addEventListener('pointercancel', cancel)
+			document.addEventListener('keydown', onKey, true)
 		}
 
 		const api = {

@@ -992,3 +992,16 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-todo__check svg { opacity: 0; transition: opacity .15s; }
 .fsh-todo__check:hover svg { opacity: .6; }
 .fsh-todo--done .fsh-todo__check svg { opacity: 1; fill: #fff; }
+
+/* Drag preview: the shadow shows where the tile will land */
+.fsh-ghost {
+	pointer-events: none;
+	margin: 6px;
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--fsh-brand) 10%, transparent);
+	border: 2px dashed color-mix(in srgb, var(--fsh-brand) 55%, transparent);
+	transition: none;
+}
+.fsh-tile--drag { z-index: 20 !important; }
+.fsh-tile--drag > .fsh-card { box-shadow: 0 18px 40px rgba(0, 0, 0, .22) !important; transform: scale(1.02); }
+.fsh-tile { transition: none !important; }
