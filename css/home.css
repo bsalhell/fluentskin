@@ -1024,3 +1024,24 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-presets__save { display: flex; gap: 6px; margin: 8px 0 2px; }
 .fsh-presets__empty { margin: 0 0 4px; font-size: 12.5px; color: var(--fsh-fg-3); }
 .fsh-presets .fsh-gallery__title { padding-left: 2px !important; }
+
+/* To-do synced with Tasks */
+.fsh-todo__top { display: flex; align-items: center; gap: 8px; }
+.fsh-todo__top:has(.fsh-todo__list[hidden]):has(.fsh-todo__sync:empty) { display: none; }
+.fsh-todo__list {
+	flex: 1; min-width: 0; height: 28px !important; min-height: 0 !important; margin: 0 !important; padding: 0 8px !important;
+	border: 1px solid var(--fsh-stroke, #e0e0e0) !important; border-radius: 8px !important;
+	background: var(--fsh-bg) !important; font-size: 12.5px; color: var(--fsh-fg-2);
+}
+.fsh-todo__list[hidden] { display: none; }
+.fsh-todo__sync { font-size: 11px; color: #c50f1f; }
+.fsh-todo__sync:empty { display: none; }
+.fsh-todo__item--sub { padding-left: 28px !important; }
+.fsh-todo__item--sub .fsh-todo__check { width: 16px; height: 16px !important; }
+.fsh-todo__subs { font-size: 11px; color: var(--fsh-fg-3); margin-left: 8px; }
+.fsh-todo__meta { display: flex; align-items: center; }
+.fsh-todo--busy .fsh-todo { opacity: .7; }
+.fsh-todo--busy .fsh-todo__progress { background-image: linear-gradient(90deg, transparent, rgba(15, 108, 189, .25), transparent); background-size: 200% 100%; animation: fsh-shimmer 1s linear infinite; }
+@keyframes fsh-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.fsh-todo .fsh-skeleton { list-style: none; padding: 8px 0; }
+.fsh-helper--todo .fsh-card__tools a[hidden] { display: none; }

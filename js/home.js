@@ -84,7 +84,15 @@
 		'Added': 'Lagt til',
 		'Close': 'Lukk',
 		'To-do': 'Gjøremål',
-		'Tasks you can tick off, star and give a date': 'Oppgaver du kan krysse av, stjernemerke og gi en dato',
+		'List': 'Liste',
+		'New list…': 'Ny liste …',
+		'Name of the new list': 'Navn på den nye listen',
+		'Open Tasks': 'Åpne Oppgaver',
+		'Offline': 'Frakoblet',
+		'Could not save to Tasks': 'Kunne ikke lagre i Oppgaver',
+		'The task was changed somewhere else; showing the latest': 'Oppgaven ble endret et annet sted; viser den nyeste',
+		'Your to-dos are now in the Tasks app': 'Gjøremålene dine ligger nå i Oppgaver-appen',
+		'Synced with the Tasks app: tick off, star, due dates': 'Synket med Oppgaver-appen: kryss av, stjernemerk, frister',
 		'To do': 'Å gjøre',
 		'Completed': 'Fullført',
 		'{done} of {total} done': '{done} av {total} gjort',
@@ -1009,6 +1017,173 @@
 		return wrap
 	}
 
+	/* ---------- Nextcloud Tasks (CalDAV VTODO), so to-dos sync everywhere ---------- */
+	const TASKS = (() => {
+		const C = 'urn:ietf:params:xml:ns:caldav'
+		const user = () => (window.OC && OC.getCurrentUser && OC.getCurrentUser().uid) || ''
+		const home = () => `${root}/remote.php/dav/calendars/${encodeURIComponent(user())}/`
+		const dav = (url, method, body, headers = {}) => fetch(url, {
+			method,
+			headers: { requesttoken: token(), ...(body ? { 'Content-Type': method === 'PUT' ? 'text/calendar; charset=utf-8' : 'application/xml; charset=utf-8' } : {}), ...headers },
+			body,
+		})
+		const xml = (s) => new DOMParser().parseFromString(s, 'application/xml')
+		const tag = (el, ns, name) => el.getElementsByTagNameNS(ns, name)[0]
+
+		async function lists() {
+			const r = await dav(home(), 'PROPFIND',
+				'<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:prop><d:displayname/><d:resourcetype/><c:supported-calendar-component-set/><a:calendar-color/><d:current-user-privilege-set/></d:prop></d:propfind>',
+				{ Depth: '1' })
+			if (r.status !== 207) throw new Error('dav ' + r.status)
+			return [...xml(await r.text()).getElementsByTagNameNS('DAV:', 'response')].map((re) => {
+				const href = tag(re, 'DAV:', 'href').textContent
+				const comps = [...re.getElementsByTagNameNS(C, 'comp')].map((c) => c.getAttribute('name'))
+				const writable = !!re.getElementsByTagNameNS('DAV:', 'write')[0] || !!re.getElementsByTagNameNS('DAV:', 'all')[0]
+				return {
+					href,
+					id: href.split('/').filter(Boolean).pop(),
+					name: tag(re, 'DAV:', 'displayname')?.textContent || '',
+					color: tag(re, 'http://apple.com/ns/ical/', 'calendar-color')?.textContent?.slice(0, 7) || '',
+					isCal: !!tag(re, C, 'calendar'),
+					todo: comps.includes('VTODO'),
+					writable,
+				}
+			}).filter((l) => l.isCal && l.todo && !l.id.startsWith('app-generated--'))
+		}
+
+		async function createList(name) {
+			const id = 'fs-' + Math.random().toString(36).slice(2, 8)
+			const r = await dav(home() + id + '/', 'MKCOL',
+				`<d:mkcol xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:set><d:prop><d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:displayname>${name.replace(/[<&>]/g, (ch) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[ch]))}</d:displayname><a:calendar-color>#0f6cbd</a:calendar-color><c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set></d:prop></d:set></d:mkcol>`)
+			if (r.status !== 201) throw new Error('mkcol ' + r.status)
+			return id
+		}
+
+		// --- iCalendar helpers ---
+		const unfold = (s) => s.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)
+		const esc = (s) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1')
+		const unesc = (s) => s.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1')
+		const utc = (d = new Date()) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+		const fold = (line) => { const out = []; while (line.length > 74) { out.push(line.slice(0, 74)); line = ' ' + line.slice(74) } out.push(line); return out.join('\r\n') }
+
+		function parse(ics, href, etag) {
+			const lines = unfold(ics)
+			const p = {}
+			let depth = 0
+			let inTodo = false
+			for (const l of lines) {
+				if (l === 'BEGIN:VTODO') { inTodo = true; depth = 0; continue }
+				if (!inTodo) continue
+				if (l === 'END:VTODO') break
+				if (l.startsWith('BEGIN:')) depth++
+				else if (l.startsWith('END:')) depth--
+				else if (depth === 0) {
+					const i = l.indexOf(':')
+					const [name, ...params] = l.slice(0, i).split(';')
+					p[name.toUpperCase()] = { v: l.slice(i + 1), params }
+				}
+			}
+			if (!p.UID) return null
+			const due = p.DUE?.v ? `${p.DUE.v.slice(0, 4)}-${p.DUE.v.slice(4, 6)}-${p.DUE.v.slice(6, 8)}` : undefined
+			const prio = p.PRIORITY ? +p.PRIORITY.v : 0
+			return {
+				id: p.UID.v, href, etag, ics,
+				t: unesc(p.SUMMARY?.v || ''),
+				d: p.STATUS?.v === 'COMPLETED' || !!p.COMPLETED,
+				done: p.COMPLETED ? Date.parse(p.COMPLETED.v.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z?$/, '$1-$2-$3T$4:$5:$6Z')) || 0 : 0,
+				s: prio >= 1 && prio <= 4,
+				due,
+				order: p['X-APPLE-SORT-ORDER'] ? +p['X-APPLE-SORT-ORDER'].v : 0,
+				parent: p['RELATED-TO']?.v || '',
+				hidden: p.CLASS?.v === 'PRIVATE' && false,
+			}
+		}
+
+		// Change some top-level VTODO properties, keep everything else (alarms, notes, …)
+		function edit(ics, changes) {
+			const lines = unfold(ics)
+			const start = lines.indexOf('BEGIN:VTODO')
+			let end = start + 1
+			let depth = 0
+			const keep = []
+			for (; end < lines.length; end++) {
+				const l = lines[end]
+				if (l === 'END:VTODO' && depth === 0) break
+				if (l.startsWith('BEGIN:')) depth++
+				if (l.startsWith('END:')) depth--
+				const name = l.slice(0, Math.max(0, Math.min(...[l.indexOf(':'), l.indexOf(';')].filter((n) => n >= 0)))).toUpperCase()
+				if (depth === 0 && !l.startsWith('END:') && Object.prototype.hasOwnProperty.call(changes, name)) continue
+				keep.push(l)
+			}
+			const add = Object.entries(changes).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => fold(`${k}${v.startsWith(';') ? '' : ':'}${v}`))
+			// new properties go before any nested component
+			const firstNested = keep.findIndex((l) => l.startsWith('BEGIN:'))
+			const at = firstNested < 0 ? keep.length : firstNested
+			keep.splice(at, 0, ...add)
+			return [...lines.slice(0, start + 1), ...keep, ...lines.slice(end)].join('\r\n')
+		}
+
+		async function load(list) {
+			const r = await dav(home() + list + '/', 'REPORT',
+				'<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO"/></c:comp-filter></c:filter></c:calendar-query>',
+				{ Depth: '1' })
+			if (r.status !== 207) throw new Error('report ' + r.status)
+			return [...xml(await r.text()).getElementsByTagNameNS('DAV:', 'response')].map((re) => parse(
+				tag(re, C, 'calendar-data')?.textContent || '',
+				tag(re, 'DAV:', 'href').textContent,
+				tag(re, 'DAV:', 'getetag')?.textContent || '',
+			)).filter(Boolean)
+		}
+
+		async function put(it, ics, create) {
+			const r = await dav(it.href, 'PUT', ics, create ? { 'If-None-Match': '*' } : (it.etag ? { 'If-Match': it.etag } : {}))
+			if (r.status === 412) throw new Error('conflict')
+			if (!r.ok) throw new Error('put ' + r.status)
+			it.etag = r.headers.get('ETag') || ''
+			it.ics = ics
+		}
+
+		async function add(list, { t, s, due, order }) {
+			const id = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now())
+			const now = utc()
+			const ics = [
+				'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//fluentskin//Home//EN', 'BEGIN:VTODO',
+				`UID:${id}`, `DTSTAMP:${now}`, `CREATED:${now}`, `LAST-MODIFIED:${now}`,
+				fold(`SUMMARY:${esc(t)}`), 'STATUS:NEEDS-ACTION',
+				...(s ? ['PRIORITY:1'] : []),
+				...(due ? [`DUE;VALUE=DATE:${due.replace(/-/g, '')}`] : []),
+				...(order !== undefined ? [`X-APPLE-SORT-ORDER:${order}`] : []),
+				'END:VTODO', 'END:VCALENDAR', '',
+			].join('\r\n')
+			const it = { id, href: `${home()}${list}/${id}.ics`, etag: '', t, d: false, s: !!s, due, order: order || 0, parent: '' }
+			await put(it, ics, true)
+			return it
+		}
+
+		async function update(it, ch) {
+			const now = utc()
+			const c = { 'LAST-MODIFIED': now, DTSTAMP: now }
+			if ('t' in ch) c.SUMMARY = esc(ch.t)
+			if ('d' in ch) {
+				c.STATUS = ch.d ? 'COMPLETED' : 'NEEDS-ACTION'
+				c['PERCENT-COMPLETE'] = ch.d ? '100' : '0'
+				c.COMPLETED = ch.d ? now : null
+			}
+			if ('s' in ch) c.PRIORITY = ch.s ? '1' : null
+			if ('due' in ch) c.DUE = ch.due ? `;VALUE=DATE:${ch.due.replace(/-/g, '')}` : null
+			if ('order' in ch) c['X-APPLE-SORT-ORDER'] = String(ch.order)
+			await put(it, edit(it.ics, c), false)
+			Object.assign(it, ch)
+		}
+
+		async function remove(it) {
+			const r = await dav(it.href, 'DELETE', null, it.etag ? { 'If-Match': it.etag } : {})
+			if (!r.ok && r.status !== 404) throw new Error('delete ' + r.status)
+		}
+
+		return { lists, createList, load, add, update, remove }
+	})()
+
 	/* ---------- small helper widgets (macOS / Windows style) ----------
 	 * Clock, month calendar, weather, sticky note, checklist, countdown,
 	 * timer, storage and calculator. Which ones are shown, and their
@@ -1211,18 +1386,24 @@
 		return helperCard('note', T('Note'), ICON.note, area)
 	}
 
-	// To-do list: add, tick off, star, due dates, edit, reorder, filter
+	// To-do list: add, tick off, star, due dates, edit, reorder, filter.
+	// Synced with the Tasks app (CalDAV) when available, otherwise kept on Home.
 	function todoWidget() {
-		const items = hdata('todo', [])
-		// older entries were { t, d }
-		items.forEach((it) => { if (!it.id) it.id = Math.random().toString(36).slice(2, 9) })
+		const local = hdata('todo', [])
+		local.forEach((it) => { if (!it.id) it.id = Math.random().toString(36).slice(2, 9) })
+		let items = []
+		let mode = 'loading' // 'tasks' | 'local' | 'loading'
+		let lists = []
+		let list = hdata('todoList', '')
 		let view = 'open'
-		const list = h('ul', { class: 'fsh-todo' })
+		let busy = false
+		const status = h('span', { class: 'fsh-todo__sync' })
+		const listSel = h('select', { class: 'fsh-todo__list', 'aria-label': T('List') })
+		const list$ = h('ul', { class: 'fsh-todo' })
 		const progress = h('div', { class: 'fsh-todo__progress' }, h('span', { class: 'fsh-todo__bar' }))
 		const count = h('span', { class: 'fsh-todo__count' })
 		const input = h('input', { type: 'text', class: 'fsh-helper__input fsh-todo__new', placeholder: T('Add a task…'), maxlength: '160' })
-		const save = () => { PREFS.data.todo = items; savePrefs(); draw() }
-		const today = () => new Date().toISOString().slice(0, 10)
+		const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` }
 		const dueLabel = (d) => {
 			const diff = Math.round((new Date(d + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5)
 			if (diff === 0) return T('Today')
@@ -1230,23 +1411,92 @@
 			if (diff === -1) return T('Yesterday')
 			return new Date(d + 'T00:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'short' })
 		}
-		let dragId = null
+		const saveLocal = () => { PREFS.data.todo = local; savePrefs() }
 
-		function row(it) {
+		// ---- one set of operations, two places to keep them ----
+		async function run(fn) {
+			busy = true
+			card.classList.add('fsh-todo--busy')
+			try { await fn() } catch (e) {
+				toast(e.message === 'conflict' ? T('The task was changed somewhere else; showing the latest') : T('Could not save to Tasks'))
+			}
+			busy = false
+			card.classList.remove('fsh-todo--busy')
+			await refresh()
+		}
+		const ops = {
+			add: (data) => mode === 'tasks'
+				? run(() => TASKS.add(list, { ...data, order: Math.min(0, ...items.map((i) => i.order || 0)) - 1 }))
+				: (local.unshift({ id: Math.random().toString(36).slice(2, 9), d: false, ...data }), saveLocal(), refresh()),
+			change: (it, ch) => {
+				if (mode === 'tasks') return run(() => TASKS.update(it, ch))
+				if ('d' in ch) ch.done = ch.d ? Date.now() : undefined
+				Object.assign(local.find((x) => x.id === it.id), ch)
+				saveLocal()
+				return refresh()
+			},
+			remove: (it) => mode === 'tasks'
+				? run(() => TASKS.remove(it))
+				: (local.splice(local.findIndex((x) => x.id === it.id), 1), saveLocal(), refresh()),
+			clearDone: () => mode === 'tasks'
+				? run(() => Promise.all(items.filter((i) => i.d).map((i) => TASKS.remove(i))))
+				: (local.splice(0, local.length, ...local.filter((i) => !i.d)), saveLocal(), refresh()),
+			// put `it` just before `target` in the open list
+			move: (it, target) => {
+				const open = sorted().open
+				const rest = open.filter((x) => x.id !== it.id)
+				const at = rest.findIndex((x) => x.id === target.id)
+				rest.splice(at, 0, it)
+				if (mode === 'tasks') {
+					return run(() => Promise.all(rest.map((x, i) => (x.order === i ? null : TASKS.update(x, { order: i }))).filter(Boolean)))
+				}
+				rest.forEach((x, i) => { local.find((y) => y.id === x.id).order = i })
+				saveLocal()
+				return refresh()
+			},
+		}
+
+		async function refresh() {
+			if (mode === 'tasks') {
+				try {
+					items = await TASKS.load(list)
+					status.textContent = ''
+				} catch (e) {
+					status.textContent = T('Offline')
+				}
+			} else if (mode === 'local') items = local.map((x) => ({ ...x }))
+			draw()
+		}
+
+		function sorted() {
+			const top = items.filter((i) => !i.parent || !items.some((p) => p.id === i.parent))
+			const open = top.filter((i) => !i.d)
+				.sort((a, b) => (b.s ? 1 : 0) - (a.s ? 1 : 0) || (a.due || '9999').localeCompare(b.due || '9999') || (a.order || 0) - (b.order || 0))
+			const closed = top.filter((i) => i.d).sort((a, b) => (b.done || 0) - (a.done || 0)).slice(0, 50)
+			return { open, closed }
+		}
+		const childrenOf = (it) => items.filter((i) => i.parent === it.id)
+
+		let dragId = null
+		function row(it, sub) {
 			const box = h('button', { class: 'fsh-todo__check', type: 'button', role: 'checkbox', 'aria-checked': String(!!it.d), 'aria-label': it.t },
 				svg('M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17Z', 14))
 			box.addEventListener('click', () => {
-				it.d = !it.d
-				it.done = it.d ? Date.now() : undefined
-				li.classList.add('fsh-todo--pop')
-				setTimeout(save, it.d && view === 'open' ? 350 : 0)
+				li.classList.add('fsh-todo--pop', it.d ? 'fsh-todo--undone' : 'fsh-todo--done')
+				setTimeout(() => ops.change(it, { d: !it.d }), !it.d && view === 'open' ? 300 : 0)
 			})
 			const text = h('span', { class: 'fsh-todo__text', title: T('Double-click to edit') }, it.t)
 			text.addEventListener('dblclick', () => {
 				const ed = h('input', { type: 'text', class: 'fsh-todo__edit', value: it.t, maxlength: '160' })
-				const done = (keep) => { if (keep && ed.value.trim()) it.t = ed.value.trim(); save() }
-				ed.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false) })
-				ed.addEventListener('blur', () => done(true))
+				let doneEd = false
+				const finish = (keep) => {
+					if (doneEd) return
+					doneEd = true
+					if (keep && ed.value.trim() && ed.value.trim() !== it.t) ops.change(it, { t: ed.value.trim() })
+					else draw()
+				}
+				ed.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false) })
+				ed.addEventListener('blur', () => finish(true))
 				text.replaceWith(ed)
 				ed.focus()
 				ed.select()
@@ -1256,78 +1506,131 @@
 				const late = !it.d && it.due < today()
 				meta.appendChild(h('span', { class: 'fsh-todo__due' + (late ? ' fsh-todo__due--late' : it.due === today() ? ' fsh-todo__due--today' : '') }, dueLabel(it.due)))
 			}
+			const kids = childrenOf(it)
+			if (kids.length && !sub) meta.appendChild(h('span', { class: 'fsh-todo__subs' }, `${kids.filter((k) => k.d).length}/${kids.length}`))
 			const star = h('button', { class: 'fsh-todo__star' + (it.s ? ' fsh-todo__star--on' : ''), type: 'button', title: T('Important'), 'aria-pressed': String(!!it.s) }, it.s ? '★' : '☆')
-			star.addEventListener('click', () => { it.s = !it.s; save() })
+			star.addEventListener('click', () => ops.change(it, { s: !it.s }))
 			const date = h('input', { type: 'date', class: 'fsh-todo__date', value: it.due || '', title: T('Due date'), 'aria-label': T('Due date') })
-			date.addEventListener('change', () => { it.due = date.value || undefined; save() })
+			date.addEventListener('change', () => ops.change(it, { due: date.value || undefined }))
 			const cal = h('label', { class: 'fsh-todo__cal', title: T('Due date') }, svg(ICON.calendar, 14), date)
 			const rm = h('button', { class: 'fsh-x', type: 'button', title: T('Remove'), 'aria-label': T('Remove') }, '×')
-			rm.addEventListener('click', () => { items.splice(items.indexOf(it), 1); save() })
-			const li = h('li', { class: 'fsh-todo__item' + (it.d ? ' fsh-todo--done' : '') + (it.s ? ' fsh-todo--star' : ''), draggable: 'true' },
+			rm.addEventListener('click', () => ops.remove(it))
+			const li = h('li', { class: 'fsh-todo__item' + (it.d ? ' fsh-todo--done' : '') + (it.s ? ' fsh-todo--star' : '') + (sub ? ' fsh-todo__item--sub' : ''), draggable: it.d || sub ? 'false' : 'true' },
 				box, h('span', { class: 'fsh-todo__main' }, text, meta), h('span', { class: 'fsh-todo__tools' }, cal, star, rm))
-			// reorder by dragging
 			li.addEventListener('dragstart', (e) => { dragId = it.id; li.classList.add('fsh-todo--dragging'); e.dataTransfer.effectAllowed = 'move' })
 			li.addEventListener('dragend', () => { dragId = null; li.classList.remove('fsh-todo--dragging') })
-			li.addEventListener('dragover', (e) => { if (dragId && dragId !== it.id) { e.preventDefault(); li.classList.add('fsh-todo--over') } })
+			li.addEventListener('dragover', (e) => { if (dragId && dragId !== it.id && !it.d) { e.preventDefault(); li.classList.add('fsh-todo--over') } })
 			li.addEventListener('dragleave', () => li.classList.remove('fsh-todo--over'))
 			li.addEventListener('drop', (e) => {
 				e.preventDefault()
-				const from = items.findIndex((x) => x.id === dragId)
-				if (from < 0) return
-				const [moved] = items.splice(from, 1)
-				items.splice(items.indexOf(it), 0, moved)
-				save()
+				const moved = items.find((x) => x.id === dragId)
+				if (moved) ops.move(moved, it)
 			})
 			return li
 		}
 
 		function draw() {
-			const done = items.filter((i) => i.d).length
-			count.textContent = items.length ? T('{done} of {total} done', { done, total: items.length }) : ''
-			progress.firstChild.style.width = items.length ? (done / items.length) * 100 + '%' : '0'
-			progress.hidden = !items.length
-			// open tasks: starred first, then by due date, then your own order
-			const open = items.filter((i) => !i.d)
-				.map((i, n) => [i, n])
-				.sort(([a, an], [b, bn]) => (b.s ? 1 : 0) - (a.s ? 1 : 0) || (a.due || '9999') .localeCompare(b.due || '9999') || an - bn)
-				.map(([i]) => i)
-			const closed = items.filter((i) => i.d).sort((a, b) => (b.done || 0) - (a.done || 0))
+			const { open, closed } = sorted()
+			const total = open.length + items.filter((i) => i.d && !i.parent).length
+			const doneN = items.filter((i) => i.d && !i.parent).length
+			count.textContent = total ? T('{done} of {total} done', { done: doneN, total }) : ''
+			progress.firstChild.style.width = total ? (doneN / total) * 100 + '%' : '0'
+			progress.hidden = !total
 			const shown = view === 'open' ? open : view === 'done' ? closed : [...open, ...closed]
-			list.replaceChildren(...shown.map(row))
-			if (!shown.length) {
-				list.appendChild(h('li', { class: 'fsh-todo__empty' },
-					items.length && view === 'open' ? T('All done! 🎉') : view === 'done' ? T('Nothing completed yet') : T('No tasks yet')))
+			const rows = []
+			for (const it of shown) {
+				rows.push(row(it, false))
+				if (view !== 'done') for (const k of childrenOf(it).filter((k) => view === 'all' || !k.d)) rows.push(row(k, true))
+			}
+			list$.replaceChildren(...rows)
+			if (mode === 'loading') list$.appendChild(skeleton(3))
+			else if (!shown.length) {
+				list$.appendChild(h('li', { class: 'fsh-todo__empty' },
+					total && view === 'open' ? T('All done! 🎉') : view === 'done' ? T('Nothing completed yet') : T('No tasks yet')))
 			}
 			tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === view)))
+			// list picker
+			listSel.hidden = mode !== 'tasks'
+			listSel.replaceChildren(...lists.map((l) => { const o = h('option', { value: l.id }, l.name || l.id); o.selected = l.id === list; return o }),
+				h('option', { value: '__new' }, T('New list…')))
+			openApp.hidden = mode !== 'tasks'
 		}
+
 		input.addEventListener('keydown', (e) => {
-			if (e.key !== 'Enter' || !input.value.trim() || items.length >= 100) return
-			// "!" at the start marks it important; "i dag"/"today" or "i morgen"/"tomorrow" at the end sets the due date
+			if (e.key !== 'Enter' || !input.value.trim() || busy) return
+			// "!" first = important; "i dag"/"today" or "i morgen"/"tomorrow" last = due date
 			let t = input.value.trim()
-			let star = false
+			let s = false
 			let due
-			if (t.startsWith('!')) { star = true; t = t.slice(1).trim() }
+			if (t.startsWith('!')) { s = true; t = t.slice(1).trim() }
 			const m = t.match(/\s+(i dag|today|i morgen|tomorrow)$/i)
 			if (m) {
 				const d = new Date()
 				if (/morgen|tomorrow/i.test(m[1])) d.setDate(d.getDate() + 1)
-				due = d.toISOString().slice(0, 10)
+				due = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 				t = t.slice(0, m.index)
 			}
-			items.unshift({ id: Math.random().toString(36).slice(2, 9), t, d: false, s: star, due })
 			input.value = ''
 			if (view === 'done') view = 'open'
-			save()
+			ops.add({ t, s, due })
+		})
+		listSel.addEventListener('change', async () => {
+			if (listSel.value === '__new') {
+				const name = window.prompt(T('Name of the new list'), T('To-do'))
+				if (!name) { draw(); return }
+				try { list = await TASKS.createList(name.trim()); lists = await TASKS.lists() } catch (e) { toast(T('Could not save to Tasks')) }
+			} else list = listSel.value
+			PREFS.data.todoList = list
+			savePrefs()
+			mode = 'loading'
+			draw()
+			mode = 'tasks'
+			refresh()
 		})
 		const tabs = [['open', 'To do'], ['done', 'Completed'], ['all', 'All']].map(([v, label]) => {
 			const b = h('button', { class: 'fsh-chip', type: 'button', role: 'tab', 'data-v': v }, T(label))
 			b.addEventListener('click', () => { view = v; draw() })
 			return b
 		})
-		const clear = toolBtn(ICON.broom, T('Clear completed'), () => { for (let i = items.length - 1; i >= 0; i--) if (items[i].d) items.splice(i, 1); save() })
-		draw()
-		return helperCard('todo', T('To-do'), ICON.check,
-			[input, h('div', { class: 'fsh-todo__bar-row' }, h('div', { class: 'fsh-todo__tabs', role: 'tablist' }, tabs), count), progress, list], clear)
+		const clear = toolBtn(ICON.broom, T('Clear completed'), () => ops.clearDone())
+		const openApp = h('a', { class: 'fsh-iconbtn fsh-iconbtn--btn', href: `${root}/index.php/apps/tasks/`, title: T('Open Tasks'), 'aria-label': T('Open Tasks'), hidden: true }, svg(ICON.open || ICON.check, 16))
+		const card = helperCard('todo', T('To-do'), ICON.check,
+			[h('div', { class: 'fsh-todo__top' }, listSel, status), input,
+				h('div', { class: 'fsh-todo__bar-row' }, h('div', { class: 'fsh-todo__tabs', role: 'tablist' }, tabs), count), progress, list$],
+			[openApp, clear])
+
+		// Start: find the Tasks lists; move any to-dos kept on Home over to the chosen list
+		;(async () => {
+			draw()
+			try {
+				lists = await TASKS.lists()
+				if (!lists.length) throw new Error('no lists')
+				if (!lists.some((l) => l.id === list)) {
+					const pick = lists.find((l) => /^(tasks|oppgaver|gjøremål|to-?do)$/i.test(l.name)) || lists.find((l) => l.id === 'personal') || lists[0]
+					list = pick.id
+					PREFS.data.todoList = list
+					savePrefs()
+				}
+				mode = 'tasks'
+				if (local.length) {
+					const moving = local.splice(0, local.length)
+					saveLocal()
+					for (const it of moving.reverse()) {
+						try {
+							const made = await TASKS.add(list, { t: it.t, s: it.s, due: it.due })
+							if (it.d) await TASKS.update(made, { d: true })
+						} catch (e) { local.push(it) }
+					}
+					if (local.length) saveLocal()
+					else toast(T('Your to-dos are now in the Tasks app'))
+				}
+			} catch (e) {
+				mode = 'local'
+			}
+			refresh()
+		})()
+		card.timer = setInterval(() => { if (document.visibilityState === 'visible' && mode === 'tasks' && !busy && !card.querySelector('.fsh-todo__edit')) refresh() }, 60000)
+		return card
 	}
 
 	// Countdown to a date
@@ -1664,7 +1967,7 @@
 		'fs-clock': { make: clockWidget, name: 'World clock', desc: 'Time, date and other time zones', icon: 'clock', size: { w: 6, h: 12 } },
 		'fs-month': { make: monthWidget, name: 'Calendar', desc: 'Month view with week numbers', icon: 'calendar', size: { w: 6, h: 15 } },
 		'fs-note': { make: noteWidget, name: 'Note', desc: 'A quick note, saved automatically', icon: 'note', size: { w: 6, h: 12 } },
-		'fs-todo': { make: todoWidget, name: 'To-do', desc: 'Tasks you can tick off, star and give a date', icon: 'check', size: { w: 7, h: 18 } },
+		'fs-todo': { make: todoWidget, name: 'To-do', desc: 'Synced with the Tasks app: tick off, star, due dates', icon: 'check', size: { w: 7, h: 18 } },
 		'fs-countdown': { make: countdownWidget, name: 'Countdown', desc: 'Days until a date', icon: 'hourglass', size: { w: 6, h: 8 } },
 		'fs-timer': { make: timerWidget, name: 'Timer', desc: 'Focus timer with a sound at the end', icon: 'timer', size: { w: 6, h: 14 } },
 		'fs-storage': { make: storageWidget, name: 'Storage', desc: 'How much of your space is used', icon: 'disk', size: { w: 6, h: 8 } },
