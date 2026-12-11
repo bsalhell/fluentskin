@@ -1080,8 +1080,8 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 .fsh-glance {
 	--fsh-glance-fg: color-mix(in srgb, var(--fsh-fg) 80%, transparent);
 	margin: 3px 0 3px auto; align-self: stretch; box-sizing: border-box;
-	display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; gap: 4px;
-	padding: 8px 16px; white-space: nowrap; line-height: 1;
+	display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; gap: 10px;
+	padding: 12px 20px; white-space: nowrap; line-height: 1;
 	/* same card as the create buttons */
 	background: var(--fsh-bg); border: 1px solid var(--fsh-stroke); border-radius: 12px;
 	transition: box-shadow .12s;
@@ -1092,7 +1092,7 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 	font-variant-numeric: tabular-nums; line-height: .74;
 }
 .fsh-glance__date, .fsh-glance__row {
-	display: flex; align-items: center; justify-content: space-between; gap: 8px;
+	display: flex; align-items: center; justify-content: space-between; gap: 14px;
 	font-size: 13.5px; font-weight: 700; color: var(--fsh-glance-fg); font-variant-numeric: tabular-nums;
 	line-height: .74; height: 10px;
 }
