@@ -248,6 +248,14 @@ body#body-public {
 	text-decoration: underline;
 }
 
+/* Menus that open from the bar (profile, notifications, contacts) must not inherit its white text */
+#header .header-menu__wrapper,
+#header .header-menu__content {
+	--color-main-text: var(--fs-fg) !important;
+	--color-text-maxcontrast: var(--fs-fg-3) !important;
+	color: var(--fs-fg) !important;
+}
+
 /* Right-hand icons: square hover tiles */
 #header .header-end {
 	gap: 0 !important;
