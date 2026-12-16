@@ -39,6 +39,10 @@ class AddAssetsListener implements IEventListener {
 		if ($user !== null) {
 			$this->initialState->provideInitialState('home_grid',
 				$this->config->getUserValue($user->getUID(), Application::APP_ID, PreferenceListener::KEY, ''));
+			// Their own app shortcuts in the top bar
+			$this->initialState->provideInitialState('header_pins',
+				$this->config->getUserValue($user->getUID(), Application::APP_ID, PreferenceListener::PINS, ''));
+			Util::addScript(Application::APP_ID, 'shortcuts', 'core');
 		}
 		// Files: files made from the "New" menu open in a new tab
 		Util::addScript(Application::APP_ID, 'newtab', 'core');

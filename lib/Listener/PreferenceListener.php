@@ -13,18 +13,20 @@ use OCP\EventDispatcher\IEventListener;
 /**
  * Lets a user save their own Home grid through Nextcloud's standard
  * preferences API (/ocs/v2.php/apps/provisioning_api/api/v1/config/users/fluentskin/home_grid).
- * Only this one key is allowed, and only as a small JSON document.
+ * Only these keys (home_grid, header_pins) are allowed, and only as small JSON documents.
  *
  * @template-implements IEventListener<Event>
  */
 class PreferenceListener implements IEventListener {
 	public const KEY = 'home_grid';
+	/** The apps a user pinned next to the app launcher (JSON list of app ids) */
+	public const PINS = 'header_pins';
 
 	public function handle(Event $event): void {
 		if (!($event instanceof BeforePreferenceSetEvent) && !($event instanceof BeforePreferenceDeletedEvent)) {
 			return;
 		}
-		if ($event->getAppId() !== Application::APP_ID || $event->getConfigKey() !== self::KEY) {
+		if ($event->getAppId() !== Application::APP_ID || !in_array($event->getConfigKey(), [self::KEY, self::PINS], true)) {
 			return;
 		}
 		if ($event instanceof BeforePreferenceSetEvent) {

@@ -1477,3 +1477,61 @@ h1, h2, h3,
 	background: var(--fs-bg-2) !important;
 	color: var(--fs-fg-3) !important;
 }
+
+/* ---------- Own app shortcuts next to the launcher ---------- */
+#header .fs-pins { display: flex; align-items: center; height: var(--header-height); gap: 2px; padding: 0 6px 0 2px; }
+#header .fs-pins__app {
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 36px; height: 36px; border-radius: 8px; opacity: .85;
+}
+#header .fs-pins__app img { width: 20px; height: 20px; filter: var(--background-image-invert-if-bright, none); }
+#header .fs-pins__app:hover, #header .fs-pins__app:focus-visible { background: var(--fs-header-hover); opacity: 1; }
+#header .fs-pins__app--active { background: var(--fs-header-hover); opacity: 1; }
+#header .fs-pins__edit {
+	display: inline-flex !important; align-items: center; justify-content: center;
+	width: 26px !important; height: 26px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 0 0 2px !important;
+	border: 0 !important; border-radius: 50% !important; background: transparent !important; cursor: pointer;
+	color: var(--fs-header-fg) !important; opacity: 0; transition: opacity .15s;
+}
+#header .fs-pins__edit svg { fill: currentColor; }
+#header .fs-pins:hover .fs-pins__edit, #header .fs-pins__edit:focus-visible, #header .fs-pins--empty .fs-pins__edit { opacity: .7; }
+#header .fs-pins__edit:hover { opacity: 1 !important; background: var(--fs-header-hover) !important; }
+@media (hover: none) { #header .fs-pins__edit { opacity: .7; } }
+@media (max-width: 600px) { #header .fs-pins__app:nth-of-type(n+4) { display: none; } }
+
+.fs-pins-dlg { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; background: rgba(0, 0, 0, .32); padding: 16px; }
+.fs-pins-dlg__box {
+	width: min(420px, 100%); max-height: min(640px, 100%); display: flex; flex-direction: column;
+	background: var(--color-main-background); color: var(--color-main-text);
+	border-radius: 16px; box-shadow: 0 24px 64px rgba(0, 0, 0, .28); overflow: hidden;
+}
+.fs-pins-dlg__box header { display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 10px 20px; }
+.fs-pins-dlg__box header > div { flex: 1; }
+.fs-pins-dlg__box h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.fs-pins-dlg__box p { margin: 4px 0 0; color: var(--color-text-maxcontrast); font-size: 13px; }
+.fs-pins-dlg__close {
+	flex: none; display: inline-flex !important; align-items: center; justify-content: center;
+	width: 34px !important; height: 34px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+	border: 0 !important; border-radius: 50% !important; background: transparent !important; cursor: pointer;
+}
+.fs-pins-dlg__close svg { fill: var(--color-main-text); }
+.fs-pins-dlg__close:hover { background: var(--color-background-hover) !important; }
+.fs-pins-dlg__list { list-style: none; margin: 0; padding: 4px 10px 14px; overflow: auto; }
+.fs-pins-dlg__list li { display: flex; align-items: center; gap: 4px; border-radius: 10px; }
+.fs-pins-dlg__list li:hover { background: var(--color-background-hover); }
+.fs-pins-dlg__list label { flex: 1; display: flex; align-items: center; gap: 12px; padding: 8px 10px; cursor: pointer; font-size: 14px; }
+.fs-pins-dlg__list input { margin: 0; width: 16px; height: 16px; accent-color: var(--color-primary-element); }
+.fs-pins-dlg__ico { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--color-primary-element); }
+.fs-pins-dlg__ico img { width: 18px; height: 18px; filter: var(--primary-invert-if-bright, none); }
+.fs-pins-dlg__list li.is-on label { font-weight: 600; }
+.fs-pins-dlg__sep { height: 1px; margin: 6px 10px; background: var(--color-border); border-radius: 0 !important; }
+.fs-pins-dlg__sep:hover { background: var(--color-border) !important; }
+.fs-pins-dlg__mvs { display: flex; padding-right: 6px; }
+.fs-pins-dlg__mv {
+	display: inline-flex !important; align-items: center; justify-content: center;
+	width: 28px !important; height: 28px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+	border: 0 !important; border-radius: 50% !important; background: transparent !important; cursor: pointer;
+}
+.fs-pins-dlg__mv svg { fill: var(--color-main-text); }
+.fs-pins-dlg__mv:hover:not(:disabled) { background: var(--color-background-dark) !important; }
+.fs-pins-dlg__mv:disabled { opacity: .25; cursor: default; }
