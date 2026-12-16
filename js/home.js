@@ -82,6 +82,17 @@
 		'Own colour': 'Egen farge',
 		'Colour': 'Farge',
 		'Strength': 'Styrke',
+		'Brightness': 'Lysstyrke',
+		'Blur': 'Uskarphet',
+		'Dim': 'Mørkne',
+		'See-through cards': 'Gjennomsiktige kort',
+		'Reset adjustments': 'Tilbakestill justeringer',
+		'Colours': 'Farger',
+		'Pictures': 'Bilder',
+		'Choose from Files': 'Velg fra Filer',
+		'Choose a background picture': 'Velg et bakgrunnsbilde',
+		'Next background': 'Neste bakgrunn',
+		'Next background (Shift: previous)': 'Neste bakgrunn (Shift eller høyreklikk: forrige)',
 		'Widgets': 'Widgeter',
 		'Added': 'Lagt til',
 		'Close': 'Lukk',
@@ -943,14 +954,16 @@
 			}
 			// Someone who has never set up Home gets the Graphite background (and the Standard layout, below)
 			if (!raw) return { items: {}, bg: { id: 'graphite' }, helpers: [], data: {}, wide: false, saved: [], fresh: true }
-			return { items: saved.items || {}, bg: saved.bg || null, helpers: saved.helpers || [], data: saved.data || {}, wide: !!saved.wide, saved: saved.saved || [] }
+			const fx = saved.fx || (saved.bg && saved.bg.sat !== undefined ? { sat: saved.bg.sat } : {})
+			const bgMem = saved.bgMem || (saved.bg && saved.bg.id === 'custom' ? { hue: saved.bg.hue } : {})
+			return { items: saved.items || {}, bg: saved.bg || null, fx, bgMem, helpers: saved.helpers || [], data: saved.data || {}, wide: !!saved.wide, saved: saved.saved || [] }
 		} catch (e) {
 			return { items: {}, bg: { id: 'graphite' }, helpers: [], data: {}, wide: false, saved: [], fresh: true }
 		}
 	})()
 	let prefsTimer = null
 	function savePrefs() {
-		const value = JSON.stringify({ v: 3, items: PREFS.items, bg: PREFS.bg, helpers: PREFS.helpers, data: PREFS.data, wide: PREFS.wide, saved: PREFS.saved })
+		const value = JSON.stringify({ v: 3, items: PREFS.items, bg: PREFS.bg, fx: PREFS.fx, bgMem: PREFS.bgMem, helpers: PREFS.helpers, data: PREFS.data, wide: PREFS.wide, saved: PREFS.saved })
 		localStorage.setItem('fs-home-grid', value)
 		clearTimeout(prefsTimer)
 		prefsTimer = setTimeout(() => {
@@ -962,7 +975,7 @@
 		}, 600)
 	}
 
-	/* ---------- background: soft, Apple-like mesh gradients behind the cards ---------- */
+	/* ---------- background: soft mesh gradients or a photo behind the cards ---------- */
 	// Each preset is three hues; the gradient is made of soft colour "glows"
 	const BACKGROUNDS = [
 		['none', 'None', null],
@@ -973,14 +986,30 @@
 		['sunset', 'Sunset', [25, 330, 270]],
 		['graphite', 'Graphite', [220, 240, 200], true],
 	]
+	// The photos that ship with Nextcloud's Theming app (each has a small preview next to it)
+	const PHOTOS = [
+		'jo-myoung-hee-fluid.webp', 'kamil-porembinski-clouds.jpg', 'hannes-fritz-sea-spray.jpg', 'eduardo-neves-pedra-azul.jpg',
+		'european-space-agency-barents-bloom.jpg', 'anatoly-mikhaltsov-butterfly-wing-scale.jpg', 'bernie-cetonia-aurata-take-off-composition.jpg',
+		'hannes-fritz-flippity-floppity.jpg', 'hannes-fritz-roulette.jpg', 'rawpixel-pink-tapioca-bubbles.jpg',
+		'zoltan-voros-rhythm-and-blues.jpg', 'lali-masriera-yellow-bricks.jpg', 'dejan-krsmanovic-ribbed-red-metal.jpg',
+	]
+	const photoUrl = (bg, small) => bg.nc
+		? `${root}/apps/theming/img/background/${small ? 'preview/' : ''}${bg.nc}`
+		: `${root}/index.php/core/preview.png?file=${encodeURIComponent(bg.file)}&x=${small ? 160 : 2560}&y=${small ? 100 : 1600}&a=1&mode=cover`
+	const photoName = (bg) => bg.nc
+		? bg.nc.replace(/\.\w+$/, '').split('-').slice(-2).join(' ').replace(/^./, (c) => c.toUpperCase())
+		: bg.file.split('/').pop()
+	const FX = { sat: 100, light: 0, blur: 0, dim: 20, glass: 0 }
+	const fx = () => ({ ...FX, ...(PREFS.fx || {}) })
+
 	const isDark = () => document.body.matches('[data-themes*="dark"]')
 		|| (document.body.matches('[data-theme-default]') && matchMedia('(prefers-color-scheme: dark)').matches)
 
-	function meshGradient(hues, muted, strength) {
+	function meshGradient(hues, muted, strength, shift) {
 		const dark = isDark()
 		const k = strength === undefined ? 1 : strength / 100
 		const sat = Math.round((muted ? 18 : dark ? 55 : 85) * k)
-		const light = dark ? 32 : 86
+		const light = Math.max(4, Math.min(97, (dark ? 32 : 86) + (shift || 0)))
 		const a = dark ? 0.55 : 0.7
 		const [h1, h2, h3] = hues
 		const c = (hue, alpha) => `hsla(${hue}, ${sat}%, ${light}%, ${alpha})`
@@ -999,67 +1028,207 @@
 		const hh = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
 		return Math.round((hh * 60 + 360) % 360)
 	}
+	const customHue = (bg) => (bg.hue !== undefined ? bg.hue : bg.color ? hueOf(bg.color) : 210)
+	const triad = (hh) => [hh, (hh + 35) % 360, (hh + 325) % 360]
+
+	// A photo sits on its own layer, pinned over the scrolling content area, so it can be blurred and dimmed
+	let photoLayer = null
+	function showPhoto(src, f) {
+		const content = document.getElementById('content')
+		if (!src || !content) { if (photoLayer) photoLayer.hidden = true; return }
+		if (!photoLayer) {
+			photoLayer = h('div', { class: 'fsh-photo', 'aria-hidden': 'true' }, h('div', { class: 'fsh-photo__img' }))
+			const sync = () => {
+				const r = content.getBoundingClientRect()
+				Object.assign(photoLayer.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` })
+			}
+			new ResizeObserver(sync).observe(content)
+			addEventListener('resize', sync)
+			content.prepend(photoLayer)
+			sync()
+		}
+		photoLayer.hidden = false
+		const img = photoLayer.firstChild
+		const url = `url("${src.replace(/"/g, '%22')}")`
+		if (img.style.backgroundImage !== url) img.style.backgroundImage = url
+		img.style.filter = f.blur ? `blur(${f.blur}px)` : ''
+		img.style.inset = f.blur ? `${-f.blur * 2}px` : '0'
+		photoLayer.style.setProperty('--fsh-dim', String(f.dim / 100))
+	}
+
 	function applyBackground() {
 		const bg = PREFS.bg
-		let image = ''
-		if (bg && bg.id === 'custom' && (bg.hue !== undefined || bg.color)) {
-			const hh = bg.hue !== undefined ? bg.hue : hueOf(bg.color)
-			image = meshGradient([hh, (hh + 35) % 360, (hh + 325) % 360], false, bg.sat)
-		} else if (bg) {
+		const f = fx()
+		let image = '', photo = ''
+		if (bg && bg.id === 'custom') image = meshGradient(triad(customHue(bg)), false, f.sat, f.light)
+		else if (bg && bg.id === 'image' && (bg.nc || bg.file)) photo = photoUrl(bg)
+		else if (bg) {
 			const preset = BACKGROUNDS.find((b) => b[0] === bg.id)
-			if (preset && preset[2]) image = meshGradient(preset[2], preset[3])
+			if (preset && preset[2]) image = meshGradient(preset[2], preset[3], f.sat, f.light)
 		}
-		document.body.style.setProperty('--fsh-page-bg', image || 'none')
-		document.body.classList.toggle('fs-home-bg', !!image)
+		const body = document.body
+		body.style.setProperty('--fsh-page-bg', image || 'none')
+		body.style.setProperty('--fsh-glass', String(f.glass))
+		body.classList.toggle('fs-home-bg', !!(image || photo))
+		body.classList.toggle('fs-home-photo', !!photo)
+		body.classList.toggle('fs-home-glass', !!(image || photo) && f.glass > 0)
+		showPhoto(photo, f)
+	}
+
+	// Everything the quick switch steps through: the colours, your own colour and your own photo if you've used them, then the photos
+	function backgroundCycle() {
+		const list = BACKGROUNDS.map(([id]) => (id === 'none' ? null : { id }))
+		const mem = PREFS.bgMem || {}
+		if (mem.hue !== undefined) list.push({ id: 'custom', hue: mem.hue })
+		if (mem.file) list.push({ id: 'image', file: mem.file })
+		for (const nc of PHOTOS) list.push({ id: 'image', nc })
+		return list
+	}
+	const sameBg = (a, b) => (!a && !b) || (a && b && a.id === b.id && a.nc === b.nc && a.file === b.file)
+	let onBackgroundChange = () => {}
+	function setBackground(bg) {
+		PREFS.bg = bg
+		if (bg && bg.id === 'custom') PREFS.bgMem = { ...(PREFS.bgMem || {}), hue: bg.hue }
+		if (bg && bg.id === 'image' && bg.file) PREFS.bgMem = { ...(PREFS.bgMem || {}), file: bg.file }
+		applyBackground()
+		savePrefs()
+		onBackgroundChange()
+	}
+	function stepBackground(dir) {
+		const list = backgroundCycle()
+		const i = list.findIndex((b) => sameBg(b, PREFS.bg))
+		const next = list[(i + dir + list.length) % list.length]
+		setBackground(next && next.id === 'custom' ? { ...next } : next)
+	}
+	function backgroundSwitch() {
+		const btn = h('button', { class: 'fsh-iconbtn fsh-bgnext', type: 'button', title: T('Next background (Shift: previous)'), 'aria-label': T('Next background') },
+			svg('M8.5 13.5 11 16.5l3.5-4.5 4.5 6H5l3.5-4.5ZM21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2Z', 18))
+		btn.addEventListener('click', (e) => stepBackground(e.shiftKey ? -1 : 1))
+		btn.addEventListener('contextmenu', (e) => { e.preventDefault(); stepBackground(-1) })
+		return btn
 	}
 
 	function backgroundPicker() {
 		const wrap = h('div', { class: 'fsh-bgpick' })
 		const btn = h('button', { class: 'fsh-link', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, T('Background'))
 		const pop = h('div', { class: 'fsh-bgpick__pop', hidden: true, role: 'menu' })
-		const mark = () => pop.querySelectorAll('.fsh-swatch').forEach((sw) => {
-			const cur = (PREFS.bg && PREFS.bg.id) || 'none'
-			sw.setAttribute('aria-checked', String(sw.dataset.id === cur))
-		})
-		const choose = (bg) => { PREFS.bg = bg; applyBackground(); mark(); savePrefs() }
+		const keyOf = (bg) => (!bg ? 'none' : bg.id === 'image' ? (bg.nc ? `nc:${bg.nc}` : 'file') : bg.id)
+
+		// Colours
+		const colours = h('div', { class: 'fsh-bgpick__grid' })
 		for (const [id, label, hues, muted] of BACKGROUNDS) {
-			const sw = h('button', { class: 'fsh-swatch', type: 'button', role: 'menuitemradio', 'data-id': id, title: T(label) },
+			const sw = h('button', { class: 'fsh-swatch', type: 'button', role: 'menuitemradio', 'data-key': id, title: T(label) },
 				h('span', { class: 'fsh-swatch__dot', style: hues ? `background:#fff;background-image:${meshGradient(hues, muted).replace(/"/g, "'")}` : '' }),
 				h('span', { class: 'fsh-swatch__label' }, T(label)))
-			sw.addEventListener('click', () => choose(id === 'none' ? null : { id }))
-			pop.appendChild(sw)
+			sw.addEventListener('click', (e) => { e.stopPropagation(); setBackground(id === 'none' ? null : { id }) })
+			colours.appendChild(sw)
 		}
-		// Own colour: a built-in picker (hue + strength) that turns any colour into a soft gradient
-		const cur = PREFS.bg && PREFS.bg.id === 'custom' ? PREFS.bg : null
-		const hueIn = h('input', { type: 'range', min: '0', max: '359', class: 'fsh-range fsh-range--hue', 'aria-label': T('Colour'),
-			value: String(cur ? (cur.hue !== undefined ? cur.hue : hueOf(cur.color)) : 210) })
-		const satIn = h('input', { type: 'range', min: '25', max: '130', class: 'fsh-range fsh-range--sat', 'aria-label': T('Strength'),
-			value: String(cur && cur.sat !== undefined ? cur.sat : 100) })
-		const preview = h('span', { class: 'fsh-custom__preview' })
-		const custom = h('div', { class: 'fsh-custom', hidden: !cur },
-			preview,
-			h('div', { class: 'fsh-custom__sliders' },
-				h('label', {}, h('span', {}, T('Colour')), hueIn),
-				h('label', {}, h('span', {}, T('Strength')), satIn)))
-		const ownDot = h('span', { class: 'fsh-swatch__dot fsh-swatch__dot--rainbow' })
-		const own = h('button', { class: 'fsh-swatch', type: 'button', 'data-id': 'custom', role: 'menuitemradio', title: T('Own colour') },
-			ownDot, h('span', { class: 'fsh-swatch__label' }, T('Own colour')))
-		const paint = () => {
-			const hh = +hueIn.value
-			satIn.style.setProperty('--fsh-hue', hh)
-			preview.style.backgroundImage = meshGradient([hh, (hh + 35) % 360, (hh + 325) % 360], false, +satIn.value)
+		const own = h('button', { class: 'fsh-swatch', type: 'button', 'data-key': 'custom', role: 'menuitemradio', title: T('Own colour') },
+			h('span', { class: 'fsh-swatch__dot fsh-swatch__dot--rainbow' }), h('span', { class: 'fsh-swatch__label' }, T('Own colour')))
+		own.addEventListener('click', (e) => {
+			e.stopPropagation()
+			const mem = PREFS.bgMem || {}
+			setBackground({ id: 'custom', hue: mem.hue !== undefined ? mem.hue : 210 })
+		})
+		colours.appendChild(own)
+
+		// Photos: Nextcloud's own, plus one from your files
+		const photos = h('div', { class: 'fsh-bgpick__grid fsh-bgpick__grid--photos' })
+		for (const nc of PHOTOS) {
+			const bg = { id: 'image', nc }
+			const sw = h('button', { class: 'fsh-photo-sw', type: 'button', role: 'menuitemradio', 'data-key': `nc:${nc}`, title: photoName(bg), 'aria-label': photoName(bg) },
+				h('img', { src: photoUrl(bg, true), alt: '', loading: 'lazy' }))
+			sw.addEventListener('click', (e) => { e.stopPropagation(); setBackground(bg) })
+			photos.appendChild(sw)
 		}
-		const useCustom = () => { paint(); choose({ id: 'custom', hue: +hueIn.value, sat: +satIn.value }) }
-		own.addEventListener('click', (e) => { e.stopPropagation(); custom.hidden = false; useCustom() })
-		hueIn.addEventListener('input', useCustom)
-		satIn.addEventListener('input', useCustom)
-		paint()
-		pop.append(own, custom)
+		const fileSw = h('button', { class: 'fsh-photo-sw fsh-photo-sw--file', type: 'button', role: 'menuitemradio', 'data-key': 'file', title: T('Choose from Files') },
+			svg('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z', 18))
+		const paintFile = () => {
+			const mem = PREFS.bgMem || {}
+			fileSw.querySelector('img')?.remove()
+			fileSw.classList.toggle('fsh-photo-sw--has', !!mem.file)
+			if (mem.file) {
+				fileSw.title = `${photoName({ file: mem.file })} · ${T('Choose from Files')}`
+				fileSw.prepend(h('img', { src: photoUrl({ file: mem.file }, true), alt: '' }))
+			}
+		}
+		const pickFile = () => {
+			if (!(window.OC && OC.dialogs && OC.dialogs.filepicker)) return
+			OC.dialogs.filepicker(T('Choose a background picture'), (path) => {
+				if (path && typeof path === 'string') setBackground({ id: 'image', file: path })
+			}, false, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic'], true)
+		}
+		fileSw.addEventListener('click', (e) => {
+			e.stopPropagation()
+			const mem = PREFS.bgMem || {}
+			// First click on a picture you've used before shows it again; click once more to pick another one
+			if (mem.file && keyOf(PREFS.bg) !== 'file') setBackground({ id: 'image', file: mem.file })
+			else pickFile()
+		})
+		photos.appendChild(fileSw)
+
+		// Fine-tuning for whatever is chosen
+		const slider = (label, key, min, max, cls = '') => {
+			const input = h('input', { type: 'range', min: String(min), max: String(max), class: `fsh-range ${cls}`, 'aria-label': T(label) })
+			const out = h('output', { class: 'fsh-adjust__val' })
+			const row = h('label', { class: 'fsh-adjust__row', 'data-key': key }, h('span', {}, T(label)), input, out)
+			const show = () => { out.textContent = key === 'hue' ? '' : key === 'light' && +input.value > 0 ? `+${input.value}` : input.value }
+			input.addEventListener('input', () => {
+				if (key === 'hue') {
+					PREFS.bg = { id: 'custom', hue: +input.value }
+					PREFS.bgMem = { ...(PREFS.bgMem || {}), hue: +input.value }
+				} else PREFS.fx = { ...fx(), [key]: +input.value }
+				show(); applyBackground(); savePrefs(); paintRanges()
+			})
+			return { row, input, show }
+		}
+		const S = {
+			hue: slider('Colour', 'hue', 0, 359, 'fsh-range--hue'),
+			sat: slider('Strength', 'sat', 25, 130, 'fsh-range--sat'),
+			light: slider('Brightness', 'light', -30, 10, 'fsh-range--light'),
+			blur: slider('Blur', 'blur', 0, 30, 'fsh-range--plain'),
+			dim: slider('Dim', 'dim', 0, 70, 'fsh-range--dim'),
+			glass: slider('See-through cards', 'glass', 0, 70, 'fsh-range--plain'),
+		}
+		const paintRanges = () => {
+			const bg = PREFS.bg
+			const hh = bg && bg.id === 'custom' ? customHue(bg) : 210
+			for (const s of [S.sat, S.light]) s.input.style.setProperty('--fsh-hue', hh)
+		}
+		const adjust = h('div', { class: 'fsh-adjust' }, ...Object.values(S).map((s) => s.row))
+		const reset = h('button', { class: 'fsh-adjust__reset', type: 'button' }, T('Reset adjustments'))
+		reset.addEventListener('click', (e) => { e.stopPropagation(); PREFS.fx = { ...FX }; applyBackground(); savePrefs(); sync() })
+		adjust.appendChild(reset)
+
+		const sync = () => {
+			const bg = PREFS.bg
+			const key = keyOf(bg)
+			pop.querySelectorAll('[data-key]').forEach((el) => { if (el.matches('button')) el.setAttribute('aria-checked', String(el.dataset.key === key)) })
+			const kind = !bg ? 'none' : bg.id === 'image' ? 'photo' : bg.id === 'custom' ? 'custom' : 'colour'
+			S.hue.row.hidden = kind !== 'custom'
+			S.sat.row.hidden = S.light.row.hidden = !(kind === 'custom' || kind === 'colour')
+			S.blur.row.hidden = S.dim.row.hidden = kind !== 'photo'
+			S.glass.row.hidden = kind === 'none'
+			adjust.hidden = kind === 'none'
+			const f = fx()
+			S.hue.input.value = String(bg && bg.id === 'custom' ? customHue(bg) : 210)
+			for (const k of ['sat', 'light', 'blur', 'dim', 'glass']) S[k].input.value = String(f[k])
+			Object.values(S).forEach((s) => s.show())
+			paintRanges()
+			paintFile()
+		}
+		onBackgroundChange = sync
+
+		pop.append(
+			h('div', { class: 'fsh-bgpick__head' }, T('Colours')), colours,
+			h('div', { class: 'fsh-bgpick__head' }, T('Pictures')), photos,
+			adjust)
+		pop.addEventListener('click', (e) => e.stopPropagation())
 		btn.addEventListener('click', (e) => {
 			e.stopPropagation()
 			pop.hidden = !pop.hidden
 			btn.setAttribute('aria-expanded', String(!pop.hidden))
-			mark()
+			sync()
 		})
 		document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false') } })
 		document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pop.hidden = true })
@@ -3156,7 +3325,7 @@
 				h('div', {},
 					h('h1', {}, greeting()),
 					h('p', { class: 'fsh-date' }, now.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))),
-				h('div', { class: 'fsh-hero__tools' }, layoutMenu(board, grid), widgetMenu(board), more, arrange)),
+				h('div', { class: 'fsh-hero__tools' }, layoutMenu(board, grid), widgetMenu(board), backgroundSwitch(), more, arrange)),
 			h('div', { class: 'fsh-createbar-slot' }),
 			grid.hint,
 			grid.el)

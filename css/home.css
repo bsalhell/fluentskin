@@ -488,9 +488,14 @@ body[data-themes*="dark"].fs-home-bg { --fsh-page-base: #161618; }
 	right: 0;
 	top: calc(100% + 8px);
 	z-index: 50;
-	display: grid;
-	grid-template-columns: repeat(4, 76px);
+	display: flex;
+	flex-direction: column;
 	gap: 6px;
+	width: 340px;
+	max-width: calc(100vw - 24px);
+	max-height: min(78vh, 680px);
+	overflow-y: auto;
+	box-sizing: border-box;
 	padding: 12px;
 	background: var(--fsh-bg);
 	border-radius: 14px;
@@ -1334,3 +1339,67 @@ button.fsh-switch:hover { filter: brightness(1.08); }
 }
 .fsh-more__item:hover { background: color-mix(in srgb, var(--fsh-fg) 7%, transparent) !important; }
 .fsh-more__item.fsh-wide { justify-content: space-between; flex-direction: row-reverse; }
+
+/* ---------- background menu: colours, pictures and fine-tuning ---------- */
+.fsh-bgpick__head { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--fsh-fg-3); padding: 4px 4px 0; }
+.fsh-bgpick__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.fsh-bgpick__grid--photos { gap: 8px; padding: 2px 4px 6px; }
+.fsh-photo-sw {
+	position: relative; display: flex !important; align-items: center; justify-content: center;
+	aspect-ratio: 16 / 10; width: 100%; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important;
+	border: 0 !important; border-radius: 8px !important; overflow: hidden; cursor: pointer;
+	background: var(--fsh-bg-3) !important; color: var(--fsh-fg-2) !important;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
+}
+.fsh-photo-sw img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+.fsh-photo-sw:hover img { transform: scale(1.06); }
+.fsh-photo-sw svg { fill: currentColor; }
+.fsh-photo-sw--has svg { position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; border-radius: 50%; background: rgba(0, 0, 0, .55); fill: #fff; }
+.fsh-photo-sw--file:not(.fsh-photo-sw--has) { box-shadow: inset 0 0 0 1.5px var(--fsh-stroke, #ddd); background: transparent !important; }
+.fsh-photo-sw[aria-checked="true"] { box-shadow: 0 0 0 2px var(--fsh-bg), 0 0 0 4px var(--fsh-brand); }
+.fsh-adjust { display: flex; flex-direction: column; gap: 10px; padding: 12px 4px 2px; border-top: 1px solid var(--fsh-stroke, #eee); }
+.fsh-adjust[hidden], .fsh-adjust__row[hidden] { display: none !important; }
+.fsh-adjust__row { display: grid; grid-template-columns: 112px 1fr 30px; align-items: center; gap: 8px; font-size: 12px; color: var(--fsh-fg-2); }
+.fsh-adjust__val { font-size: 11px; color: var(--fsh-fg-3); text-align: right; font-variant-numeric: tabular-nums; }
+.fsh-range--plain { background: linear-gradient(90deg, var(--fsh-bg-3, #eee), color-mix(in srgb, var(--fsh-fg) 30%, transparent)) !important; }
+.fsh-range--light { background: linear-gradient(90deg, hsl(var(--fsh-hue, 210), 40%, 45%), hsl(var(--fsh-hue, 210), 60%, 95%)) !important; }
+.fsh-range--dim { background: linear-gradient(90deg, #ddd, #222) !important; }
+.fsh-adjust__reset {
+	align-self: flex-end; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 4px 8px !important;
+	border: 0 !important; background: none !important; color: var(--fsh-brand) !important; font-size: 12px; font-weight: 500 !important; cursor: pointer;
+}
+.fsh-adjust__reset:hover { text-decoration: underline; }
+
+/* A photo: its own layer, pinned over the scrolling area, blurred and dimmed as chosen */
+.fsh-photo { position: fixed; z-index: -1; overflow: hidden; pointer-events: none; }
+.fsh-photo[hidden] { display: none; }
+.fsh-photo__img { position: absolute; inset: 0; background: center / cover no-repeat; }
+.fsh-photo::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, var(--fsh-dim, .2)); }
+body.fs-home-active.fs-home-photo #app-content-vue { background: transparent !important; }
+body.fs-home-photo .fsh-hero h1, body.fs-home-photo .fsh-hero .fsh-date { color: #fff !important; text-shadow: 0 1px 12px rgba(0, 0, 0, .45); }
+body.fs-home-photo .fsh-hero__tools {
+	position: relative; z-index: 60; padding: 3px 6px; border-radius: 9999px;
+	background: color-mix(in srgb, var(--fsh-bg) 78%, transparent); backdrop-filter: blur(12px);
+}
+body.fs-home-photo .fsh-board__hint { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
+
+/* See-through cards: the background shines through frosted glass */
+body.fs-home-glass .fsh-card,
+body.fs-home-glass .fsh-create,
+body.fs-home-glass .fsh-glance {
+	background: color-mix(in srgb, var(--fsh-bg) calc(100% - var(--fsh-glass, 0) * 1%), transparent) !important;
+	-webkit-backdrop-filter: blur(18px) saturate(1.3);
+	backdrop-filter: blur(18px) saturate(1.3);
+}
+
+/* Quick switch sits beside the "…" menu; on phones it stays too, it's handy there */
+.fsh-bgnext svg { transition: transform .25s; }
+.fsh-bgnext:active svg { transform: scale(.85); }
+@media (max-width: 600px) {
+	.fsh-hero__tools .fsh-bgnext { margin-left: auto !important; }
+	.fsh-hero__tools .fsh-bgnext ~ .fsh-more { margin-left: 0; }
+	/* the menus open across the whole width of the tools row instead of off the left edge */
+	.fsh-hero__tools { position: relative; }
+	.fsh-hero__tools .fsh-more, .fsh-more > .fsh-bgpick { position: static; }
+	.fsh-more > .fsh-bgpick > .fsh-bgpick__pop { top: calc(100% + 8px); left: 0; right: 0; width: auto; max-width: none; }
+}
