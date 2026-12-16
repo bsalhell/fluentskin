@@ -1479,7 +1479,9 @@ h1, h2, h3,
 }
 
 /* ---------- Own app shortcuts next to the launcher ---------- */
-#header .fs-pins { display: flex; align-items: center; height: var(--header-height); gap: 2px; padding: 0 6px 0 2px; }
+#header .app-menu.fs-has-pins { position: relative; }
+#header .fs-pins { position: absolute; top: 0; left: var(--header-height); z-index: 1; display: flex; align-items: center; height: var(--header-height); gap: 2px; padding: 0 6px 0 2px; }
+#header .app-menu.fs-has-pins .app-menu__waffle { margin-right: var(--fs-pins-w, 0px) !important; }
 #header .fs-pins__app {
 	display: inline-flex; align-items: center; justify-content: center;
 	width: 36px; height: 36px; border-radius: 8px; opacity: .85;

@@ -134,10 +134,18 @@
 	}
 
 	/* ---------- put the row next to the launcher, and keep it there ---------- */
+	// The launcher opens on hover anywhere inside its trigger, so the row must not
+	// sit inside it: it goes after it in the bar, is drawn right after the waffle
+	// button, and the waffle gets a margin as wide as the row to make room.
+	const fit = () => {
+		const nav = row.parentElement
+		if (nav) nav.style.setProperty('--fs-pins-w', `${row.offsetWidth}px`)
+	}
+	new ResizeObserver(fit).observe(row)
 	function place() {
-		const waffle = document.querySelector('#header .app-menu__waffle')
-		if (!waffle) return
-		if (row.previousElementSibling !== waffle) waffle.after(row)
+		const nav = document.querySelector('#header .app-menu')
+		if (!nav || !nav.querySelector('.app-menu__waffle')) return
+		if (row.parentElement !== nav || nav.lastElementChild !== row) { nav.append(row); nav.classList.add('fs-has-pins'); fit() }
 	}
 	render()
 	const watch = () => {
